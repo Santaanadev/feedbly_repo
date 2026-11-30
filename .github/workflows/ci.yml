@@ -68,7 +68,7 @@ jobs:
             -backend-config="region=us-east-2" \
             -backend-config="use_lockfile=true"
         working-directory: infra/terraform
-      - run: terraform plan -no-color -input=false -var="image_tag=${{ github.sha }}" -var="alert_email=${{ vars.ALERT_EMAIL }}" | tee plan.txt
+      - run: terraform plan -no-color -input=false -var="image_tag=${{ github.sha }}" -var="dominio=${{ vars.DOMINIO }}" -var="alert_email=${{ vars.ALERT_EMAIL }}" | tee plan.txt
         working-directory: infra/terraform
       - name: Anexar o plan ao resumo do job
         run: |

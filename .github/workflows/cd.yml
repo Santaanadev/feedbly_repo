@@ -50,7 +50,7 @@ jobs:
             -backend-config="key=feedbly/terraform.tfstate" \
             -backend-config="region=us-east-2" \
             -backend-config="use_lockfile=true"
-          terraform apply -auto-approve -input=false -var="image_tag=${GITHUB_SHA}" -var="alert_email=${{ vars.ALERT_EMAIL }}"
+          terraform apply -auto-approve -input=false -var="image_tag=${GITHUB_SHA}" -var="dominio=${{ vars.DOMINIO }}" -var="alert_email=${{ vars.ALERT_EMAIL }}"
           echo "SITE_BUCKET=$(terraform output -raw site_bucket)" >> "$GITHUB_ENV"
           echo "API_URL=$(terraform output -raw api_url)" >> "$GITHUB_ENV"
 
