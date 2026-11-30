@@ -23,6 +23,7 @@
 | **III — Custos e Próximos Passos** | 12. Detalhamento de Custos |
 |  | 13. Checklist de Entrega e Próximos Passos |
 | **IV — Repositório e Código** | 14. Repositório, rastreabilidade e execução |
+| **V — Entrega Final (Parte 2)** | 15. Modelos de serviço e escolha do banco de dados |
 
 ## Parte I — Produto e Contexto
 
@@ -399,3 +400,38 @@ npm run build       # gera dist/<função>/index.js
 | Urgência de **0 a 10** em todo o documento (antes havia 0–100 no dicionário) | alinhado ao Design System e ao esquema validado no código |
 | Custo da Fase 2 recalculado: **US$ 14,04/mês** (antes US$ 10,74) | REST API (US$ 3,50 por milhão) e 2 segredos no Secrets Manager (US$ 0,80). **Refazer a estimativa no AWS Pricing Calculator com esses serviços e atualizar o link** |
 | Rotas de administração marcadas como *planejadas* | não implementadas nesta entrega |
+
+## Parte V — Entrega Final (PEI Parte 2)
+
+### 15. Modelos de serviço e escolha do banco de dados
+
+**Modelos de serviço em nuvem usados.** O Feedbly é predominantemente **serverless (FaaS e BaaS)**; não há máquina virtual para administrar.
+
+| Camada | Serviço | Modelo | Quem administra |
+| --- | --- | --- | --- |
+| Execução do código | AWS Lambda (imagem de contêiner) | Serverless / FaaS | AWS cuida de servidor, SO e escala; o grupo cuida do código e da imagem |
+| Entrada HTTP | API Gateway (REST) | PaaS gerenciado | AWS; o grupo configura rotas, chaves e cotas |
+| Mensageria | SQS, SNS | PaaS gerenciado | AWS |
+| Banco de dados | DynamoDB | Serverless / PaaS | AWS; o grupo modela chaves e acessos |
+| Identidade | Cognito | PaaS (identidade como serviço) | AWS |
+| Segredos | Secrets Manager + KMS | PaaS | AWS |
+| Site estático | S3 + CloudFront | PaaS / CDN | AWS |
+| IA externa | Gemini API | SaaS (consumida por API) | Google |
+| Código e CI/CD | GitHub e GitHub Actions | SaaS | GitHub |
+
+**IaaS:** não há instâncias EC2 nem rede própria; a escolha foi deliberada para eliminar a administração de servidores e pagar apenas pelo uso. Se um dia o volume exigir processamento contínuo, o ponto natural de evolução é ECS/Fargate usando a **mesma imagem Docker** já publicada no ECR.
+
+**Serverless x contêiner tradicional.** A imagem Docker aqui é apenas o formato de empacotamento da função: ela só roda quando há evento e não fica ligada esperando requisições, ao contrário de um contêiner em execução permanente.
+
+**Banco de dados: NoSQL (DynamoDB) em vez de SQL.**
+
+| Critério | DynamoDB (escolhido) | Banco relacional (ex.: RDS/PostgreSQL) |
+| --- | --- | --- |
+| Padrão de acesso | conhecido e simples: por empresa, por feedback e por período | consultas ad hoc com JOINs |
+| Escala | automática, sob demanda, sem servidor | instância dimensionada e paga o mês inteiro |
+| Custo no projeto | dentro do Free Tier (25 GB) | instância ligada 24 h, sem equivalente gratuito permanente |
+| Isolamento entre clientes | partição `EMPRESA#<id>` em toda chave | coluna `empresa_id` em toda consulta |
+| Integração com Lambda | conexão por HTTP, sem pool de conexões | exige pool/proxy para não esgotar conexões em picos |
+| Ponto fraco | relatórios cruzados exigem planejamento prévio | mais flexível para análises não previstas |
+
+Todas as leituras do produto (listar feedbacks de uma empresa, abrir um feedback, calcular métricas de um período) filtram pela mesma partição, o que se encaixa bem no modelo chave-valor. Relatórios muito flexíveis seriam o ponto fraco; se virarem requisito, a evolução prevista é exportar os dados para análise (por exemplo, S3 com Athena) em vez de trocar o banco transacional.
