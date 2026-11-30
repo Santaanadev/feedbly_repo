@@ -23,13 +23,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test
-      - run: npm run build
 
       # Credenciais temporárias via OIDC: não existe chave AWS armazenada no GitHub.
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: us-east-2
+
+      - name: Publicar a imagem no ECR
+        run: |
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-2.amazonaws.com"
+          aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin "$REGISTRY"
+          docker build -t "$REGISTRY/feedbly-funcoes:${GITHUB_SHA}" .
+          docker push "$REGISTRY/feedbly-funcoes:${GITHUB_SHA}"
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -44,7 +50,7 @@ jobs:
             -backend-config="key=feedbly/terraform.tfstate" \
             -backend-config="region=us-east-2" \
             -backend-config="use_lockfile=true"
-          terraform apply -auto-approve -input=false -var="alert_email=${{ vars.ALERT_EMAIL }}"
+          terraform apply -auto-approve -input=false -var="image_tag=${GITHUB_SHA}" -var="alert_email=${{ vars.ALERT_EMAIL }}"
           echo "SITE_BUCKET=$(terraform output -raw site_bucket)" >> "$GITHUB_ENV"
           echo "API_URL=$(terraform output -raw api_url)" >> "$GITHUB_ENV"
 
