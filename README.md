@@ -24,6 +24,7 @@
 |  | 13. Checklist de Entrega e Próximos Passos |
 | **IV — Repositório e Código** | 14. Repositório, rastreabilidade e execução |
 | **V — Entrega Final (Parte 2)** | 15. Modelos de serviço e escolha do banco de dados |
+|  | 16. Contêiner, Registry e DNS |
 
 ## Parte I — Produto e Contexto
 
@@ -301,16 +302,16 @@ As cores semânticas de sentimento são fixas em todo o produto (badge, gráfico
 
 **Infraestrutura como código.** Toda a infraestrutura (API Gateway, Lambdas, tabela DynamoDB, filas, tópicos, bucket S3, distribuição CloudFront) é declarada em **Terraform**, versionado no mesmo repositório do código. Não há configuração manual feita direto no console da AWS: qualquer mudança passa por um `terraform plan`/`apply` revisado em pull request.
 
-**Docker:** usado apenas para rodar o **DynamoDB Local** durante o desenvolvimento e os testes de integração — a aplicação em si não roda em container, já que as Lambdas são o próprio artefato de deploy.
+**Docker:** as quatro funções Lambda são empacotadas em **uma imagem de contêiner** (`Dockerfile` na raiz), publicada no **Amazon ECR** a cada merge na `main` (detalhes na seção 16). O Docker também roda o **DynamoDB Local** nos testes de integração.
 
 **Pipeline CI (GitHub Actions, em toda Pull Request):**
 
 1. Lint e checagem de tipos (ESLint + TypeScript) em cada pull request.
 2. Testes unitários e de integração (com DynamoDB Local) rodando no GitHub Actions.
 3. `terraform plan` executado e anexado ao pull request para revisão antes do merge.
-4. Build do pacote de cada Lambda e do bundle estático do dashboard.
+4. Build do projeto e da imagem Docker, com conferência dos handlers dentro da imagem.
 
-**Pipeline CD:** o deploy na AWS é feito pelo **GitHub Actions** autenticado via **OIDC** (sem chave de acesso de longa duração armazenada no GitHub), assumindo uma IAM role com permissão restrita aos recursos deste projeto. Merge na branch `main` dispara `terraform apply` e a atualização do código das Lambdas e do bundle do dashboard no S3/CloudFront.
+**Pipeline CD:** o deploy na AWS é feito pelo **GitHub Actions** autenticado via **OIDC** (sem chave de acesso de longa duração armazenada no GitHub), assumindo uma IAM role com permissão restrita aos recursos deste projeto. Merge na branch `main` constrói e publica a imagem no ECR (tag = SHA do commit), roda `terraform apply` apontando as Lambdas para essa tag e atualiza o dashboard no S3/CloudFront.
 
 **Versionamento:** tags SemVer (`v1.2.0`) nas releases, changelog gerado a partir dos commits.
 
@@ -435,3 +436,25 @@ npm run build       # gera dist/<função>/index.js
 | Ponto fraco | relatórios cruzados exigem planejamento prévio | mais flexível para análises não previstas |
 
 Todas as leituras do produto (listar feedbacks de uma empresa, abrir um feedback, calcular métricas de um período) filtram pela mesma partição, o que se encaixa bem no modelo chave-valor. Relatórios muito flexíveis seriam o ponto fraco; se virarem requisito, a evolução prevista é exportar os dados para análise (por exemplo, S3 com Athena) em vez de trocar o banco transacional.
+
+### 16. Contêiner, Registry e DNS
+
+**Imagem Docker.** O `Dockerfile` usa dois estágios: o primeiro (`node:20-slim`) instala as dependências e gera os pacotes com esbuild; o segundo parte da imagem oficial `public.ecr.aws/lambda/nodejs:20`, que já inclui o runtime e o AWS SDK, e recebe só o resultado do build. As quatro funções compartilham a imagem e cada uma escolhe o handler pelo `image_config.command` no Terraform (`ingest/index.handler`, `classify/index.handler` e assim por diante). Nenhum segredo entra na imagem: as chaves são lidas do Secrets Manager em tempo de execução.
+
+```bash
+docker build -t feedbly-funcoes .
+docker run --rm --entrypoint ls feedbly-funcoes /var/task/ingest
+```
+
+**Registry.** O repositório `feedbly-funcoes` no **Amazon ECR** é criado no módulo `infra/bootstrap`, com tags imutáveis, varredura de vulnerabilidades ao publicar e política de ciclo de vida que mantém as 10 imagens mais recentes. A tag de cada imagem é o SHA do commit, o que liga cada função em produção ao código que a gerou.
+
+**Fluxo do deploy.** Merge na `main` → testes → `docker build` → `docker push` para o ECR → `terraform apply -var image_tag=<sha>` → Lambdas atualizadas. O login na AWS é feito por OIDC, sem chave armazenada.
+
+**DNS e HTTPS (Route 53 + ACM).** Com a variável `dominio` preenchida, o Terraform cria a zona hospedada, os certificados e os registros:
+
+| Endereço | Aponta para | Certificado |
+| --- | --- | --- |
+| `<dominio>` | CloudFront (dashboard e widget) | ACM em us-east-1, validado por DNS |
+| `api.<dominio>` | API Gateway, domínio customizado regional | ACM na região da API, validado por DNS |
+
+Sem a variável, nada disso é criado e o sistema continua acessível pelos endereços padrão da AWS. Depois da primeira criação da zona, é preciso apontar o registro do domínio para os servidores de nomes mostrados na saída `dominio_nameservers`; enquanto isso não for feito, a validação dos certificados fica pendente. O CloudFront só aceita conexões HTTPS (redirecionamento automático) com TLS 1.2 ou superior.
