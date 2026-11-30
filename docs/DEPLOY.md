@@ -5,7 +5,7 @@ Pré-requisitos: conta AWS, AWS CLI configurado, Terraform ≥ 1.10, Node.js ≥
 
 ## 1. Bootstrap (uma vez)
 
-Cria o bucket do estado do Terraform e a role que o GitHub Actions assume via OIDC.
+Cria o bucket do estado do Terraform, o repositório ECR das imagens e a role que o GitHub Actions assume via OIDC.
 
 ```bash
 cd infra/bootstrap
@@ -20,18 +20,38 @@ Anote `role_arn_para_o_github` e `bucket_tfstate`. No GitHub: **Settings → Sec
 | `AWS_ROLE_ARN` | `role_arn_para_o_github` |
 | `TFSTATE_BUCKET` | `bucket_tfstate` |
 | `ALERT_EMAIL` | e-mail que recebe alertas, alarmes e avisos de orçamento |
+| `DOMINIO` | (opcional) domínio próprio, ex.: `meudominio.click`; vazio usa os endereços padrão da AWS |
 
-## 2. Build e infraestrutura
+## 2. Imagem e infraestrutura
+
+O CD faz tudo isto sozinho a cada merge na `main`. Manualmente, a ordem importa: a imagem precisa existir no ECR antes do `apply`.
 
 ```bash
 npm ci
-npm run build                      # gera dist/<função>/index.js
+REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-2.amazonaws.com
+TAG=$(git rev-parse --short HEAD)
+aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin $REGISTRY
+docker build -t $REGISTRY/feedbly-funcoes:$TAG .
+docker push $REGISTRY/feedbly-funcoes:$TAG
+
 cd infra/terraform
 terraform fmt -recursive ..        # formatação oficial (o CI confere com fmt -check)
 cp backend.hcl.example backend.hcl # ajuste o nome do bucket
 terraform init -backend-config=backend.hcl
-terraform apply -var="alert_email=seu@email.com"
+terraform apply -var="image_tag=$TAG" -var="alert_email=seu@email.com"
 ```
+
+### Domínio próprio (opcional)
+
+Com `-var="dominio=meudominio.click"` o Terraform cria a zona no Route 53, os certificados e os registros. Faça em duas etapas, porque os certificados só validam depois que o domínio aponta para a zona:
+
+```bash
+terraform apply -target=aws_route53_zone.principal -var="image_tag=$TAG" -var="dominio=meudominio.click"
+terraform output dominio_nameservers   # configure estes 4 servidores de nomes no registro do domínio
+terraform apply -var="image_tag=$TAG" -var="dominio=meudominio.click" -var="alert_email=seu@email.com"
+```
+
+A propagação do DNS pode levar de minutos a algumas horas.
 
 Depois do `apply`, confirme as inscrições de e-mail do SNS (chegam por e-mail).
 
