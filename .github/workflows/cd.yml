@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Só roda depois do bootstrap, quando a role da AWS estiver configurada nas Variables do repositório.
+    if: vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
