@@ -1,0 +1,35 @@
+{
+  "name": "feedbly",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Feedbly - plataforma serverless de análise de feedbacks com IA (PEI - Computação em Nuvem)",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests scripts",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage",
+    "eval:ia": "tsx scripts/eval-ia.ts"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.600.0",
+    "@aws-sdk/client-secrets-manager": "^3.600.0",
+    "@aws-sdk/client-sns": "^3.600.0",
+    "@aws-sdk/client-sqs": "^3.600.0",
+    "@aws-sdk/lib-dynamodb": "^3.600.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.140",
+    "@types/node": "^20.14.0",
+    "@vitest/coverage-v8": "^2.0.0",
+    "aws-sdk-client-mock": "^4.0.1",
+    "esbuild": "^0.23.0",
+    "eslint": "^9.8.0",
+    "tsx": "^4.16.0",
+    "typescript": "^5.5.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^2.0.0"
+  }
+}
