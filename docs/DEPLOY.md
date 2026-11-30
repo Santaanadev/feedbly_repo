@@ -20,6 +20,7 @@ Anote `role_arn_para_o_github` e `bucket_tfstate`. No GitHub: **Settings → Sec
 | `AWS_ROLE_ARN` | `role_arn_para_o_github` |
 | `TFSTATE_BUCKET` | `bucket_tfstate` |
 | `ALERT_EMAIL` | e-mail que recebe alertas, alarmes e avisos de orçamento |
+| `HABILITAR_CDN` | (opcional) `false` enquanto a conta nova não for liberada para CloudFront; padrão `true` |
 | `DOMINIO` | (opcional) domínio próprio, ex.: `meudominio.click`; vazio usa os endereços padrão da AWS |
 
 ## 2. Imagem e infraestrutura
@@ -40,6 +41,10 @@ cp backend.hcl.example backend.hcl # ajuste o nome do bucket
 terraform init -backend-config=backend.hcl
 terraform apply -var="image_tag=$TAG" -var="alert_email=seu@email.com"
 ```
+
+### CloudFront em conta nova
+
+Contas novas da AWS podem receber o erro `Your account must be verified before you can add new CloudFront resources`. Abra um caso no AWS Support (Account and billing) com essa mensagem. Enquanto isso, use `-var="habilitar_cdn=false"` (ou a variável `HABILITAR_CDN=false` no GitHub): tudo sobe, exceto o CloudFront. Depois da liberação, volte para `true` e aplique de novo.
 
 ### Domínio próprio (opcional)
 
