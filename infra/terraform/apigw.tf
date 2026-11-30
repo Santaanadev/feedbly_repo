@@ -114,14 +114,11 @@ resource "aws_lambda_permission" "apigw" {
 resource "aws_api_gateway_deployment" "api" {
   rest_api_id = aws_api_gateway_rest_api.api.id
 
+  # Gatilho estável: novo deploy sempre que a definição da API mudar (evita atributos calculados pela AWS).
   triggers = {
-    redeploy = sha1(jsonencode([
-      aws_api_gateway_method.rota,
-      aws_api_gateway_integration.rota,
-      aws_api_gateway_integration.cors,
-      aws_api_gateway_integration_response.cors,
-      aws_api_gateway_gateway_response.cors,
-      aws_api_gateway_model.ingest.schema,
+    redeploy = sha1(join("", [
+      filesha1("${path.module}/apigw.tf"),
+      filesha1("${path.module}/cors.tf"),
     ]))
   }
 
