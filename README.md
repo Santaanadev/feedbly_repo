@@ -346,15 +346,18 @@ As cores semânticas de sentimento são fixas em todo o produto (badge, gráfico
 
 | Serviço | Uso estimado | Custo mensal |
 | --- | --- | --- |
-| AWS WAF | 1 Web ACL, 2 regras, 2 grupos de regras gerenciadas, \~1 milhão de requisições/mês | US$ 9,60 |
-| Amazon API Gateway (REST API) | \~1 milhão de requisições/mês | US$ 3,50 (sem o desconto do Free Tier do 1º ano) |
-| AWS Secrets Manager | 2 segredos (chave da Gemini e webhook do Slack) | US$ 0,80 (US$ 0,40 por segredo/mês; 30 dias grátis para cada segredo novo) |
-| Amazon DynamoDB (sob demanda) | \~110 mil gravações e \~1,1 milhão de leituras/mês | US$ 0,14 |
-| AWS Lambda | invocações proporcionais ao volume de feedbacks e ao dashboard | US$ 0,00 – 0,05 (dentro ou muito próximo do 1 milhão grátis) |
-| Cognito, S3 + CloudFront, SQS + SNS | uso proporcional ao crescimento | US$ 0,00 (dentro das faixas gratuitas nesse volume) |
-| **Total estimado** | — | **US$ 14,04/mês** (≈ US$ 168,48/ano) |
+| AWS WAF | 1 Web ACL, 2 regras, 2 grupos de regras gerenciadas, ~1 milhão de requisições/mês | US$ 9,60 |
+| Amazon API Gateway (REST API) | ~1 milhão de requisições/mês | US$ 3,50 |
+| AWS Secrets Manager | 4 segredos (Gemini, Slack e demais) | US$ 1,55 |
+| Amazon Route 53 | 1 zona hospedada + consultas | US$ 0,90 |
+| Amazon DynamoDB (sob demanda) | ~110 mil gravações e ~1,1 milhão de leituras/mês | US$ 0,39 |
+| Amazon ECR | imagem das funções, ciclo de vida de 10 imagens | US$ 0,10 |
+| AWS Lambda | invocações proporcionais ao volume | US$ 0,10 |
+| Amazon SQS | fila de classificação + DLQ | US$ 0,06 |
+| Cognito, SNS, S3 + CloudFront | dentro das faixas gratuitas nesse volume | ≈ US$ 0,00 |
+| **Total estimado** | [AWS Pricing Calculator](https://calculator.aws/#/estimate?id=1c59b4b0a0d33a9e50b89f0e6e591f7eaa798714) | **US$ 16,20/mês** (≈ US$ 194,40/ano) |
 
-**Por que isso importa.** Mesmo no cenário de crescimento, o custo mensal fica abaixo de US$ 15 — e o único item sem faixa gratuita permanente é o WAF, que é opcional. Isso confirma que a arquitetura atende à recomendação de custo zero (ou próximo de zero) do enunciado do Projeto 4 mesmo fora do ambiente estritamente acadêmico.
+**Por que isso importa.** Mesmo no cenário de crescimento, o custo mensal fica em torno de US$ 16 — e o único item sem faixa gratuita permanente é o WAF, que é opcional. Isso confirma que a arquitetura atende à recomendação de custo zero (ou próximo de zero) do enunciado do Projeto 4 mesmo fora do ambiente estritamente acadêmico.
 
 ## Parte IV — Repositório, Código e Rastreabilidade (2ª entrega)
 
@@ -403,7 +406,7 @@ npm run build       # gera dist/<função>/index.js
 | --- | --- |
 | API Gateway **REST API** (antes "HTTP API") | usage plans, API keys e validação de requisição só existem na REST API |
 | Urgência de **0 a 10** em todo o documento (antes havia 0–100 no dicionário) | alinhado ao Design System e ao esquema validado no código |
-| Custo da Fase 2 recalculado: **US$ 14,04/mês** (antes US$ 10,74) | REST API (US$ 3,50 por milhão) e 2 segredos no Secrets Manager (US$ 0,80). **Refazer a estimativa no AWS Pricing Calculator com esses serviços e atualizar o link** |
+| Custo da Fase 2 recalculado: **US$ 16,20/mês** (antes US$ 10,74) | REST API, Secrets Manager, Route 53 e ECR. Estimativa refeita na AWS Pricing Calculator (link na seção 12) |
 | Rotas de administração marcadas como *planejadas* | não implementadas nesta entrega |
 
 ## Parte V — Entrega Final (PEI Parte 2)
@@ -499,7 +502,7 @@ Como a ingestão só grava e enfileira, um pico enche a fila em vez de derrubar 
 | Route 53 | sem faixa gratuita | US$ 0,50/mês por zona hospedada, mais o registro anual do domínio |
 | ECR | 500 MB/mês no 1º ano | a política de ciclo de vida mantém só 10 imagens |
 
-**Custo atualizado da Fase 2.** US$ 14,04 (seção 12) + US$ 0,50 da zona hospedada = **≈ US$ 14,54/mês**, sem contar o registro do domínio. A estimativa oficial deve ser refeita na AWS Pricing Calculator com REST API, Secrets Manager, Route 53 e ECR, e o link colocado na seção 12.
+**Custo atualizado da Fase 2.** Estimativa oficial na AWS Pricing Calculator (REST API, Secrets Manager, Route 53, ECR, WAF e demais): **US$ 16,20/mês** — [link](https://calculator.aws/#/estimate?id=1c59b4b0a0d33a9e50b89f0e6e591f7eaa798714). Não inclui o registro do domínio.
 
 **Mitigação de custos.** (1) cota diária e limite de taxa no usage plan; (2) orçamento com alerta em US$ 5; (3) retenção de logs de 7 dias; (4) ciclo de vida do ECR; (5) `terraform destroy` ao fim da avaliação, que remove tudo, incluindo os segredos (recuperação imediata configurada em `dias_recuperacao_segredo`).
 
