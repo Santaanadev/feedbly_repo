@@ -13,6 +13,7 @@ resource "aws_s3_bucket_public_access_block" "site" {
 }
 
 resource "aws_cloudfront_origin_access_control" "site" {
+  count                             = var.habilitar_cdn ? 1 : 0
   name                              = "${var.nome}-site"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
@@ -20,6 +21,7 @@ resource "aws_cloudfront_origin_access_control" "site" {
 }
 
 resource "aws_cloudfront_distribution" "site" {
+  count               = var.habilitar_cdn ? 1 : 0
   enabled             = true
   default_root_object = "index.html"
   price_class         = "PriceClass_100"
@@ -28,7 +30,7 @@ resource "aws_cloudfront_distribution" "site" {
   origin {
     domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
     origin_id                = "s3-site"
-    origin_access_control_id = aws_cloudfront_origin_access_control.site.id
+    origin_access_control_id = aws_cloudfront_origin_access_control.site[0].id
   }
 
   default_cache_behavior {
@@ -55,6 +57,7 @@ resource "aws_cloudfront_distribution" "site" {
 }
 
 data "aws_iam_policy_document" "site" {
+  count = var.habilitar_cdn ? 1 : 0
   statement {
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.site.arn}/*"]
@@ -65,12 +68,13 @@ data "aws_iam_policy_document" "site" {
     condition {
       test     = "StringEquals"
       variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.site.arn]
+      values   = [aws_cloudfront_distribution.site[0].arn]
     }
   }
 }
 
 resource "aws_s3_bucket_policy" "site" {
+  count  = var.habilitar_cdn ? 1 : 0
   bucket = aws_s3_bucket.site.id
-  policy = data.aws_iam_policy_document.site.json
+  policy = data.aws_iam_policy_document.site[0].json
 }

@@ -63,3 +63,9 @@ variable "dominio" {
   type        = string
   default     = ""
 }
+
+variable "habilitar_cdn" {
+  description = "Cria a distribuição CloudFront. Contas novas da AWS podem precisar de verificação antes de usar o CloudFront; use false até liberar."
+  type        = bool
+  default     = true
+}

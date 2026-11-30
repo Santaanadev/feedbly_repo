@@ -73,14 +73,14 @@ resource "aws_acm_certificate_validation" "api" {
 }
 
 resource "aws_route53_record" "site" {
-  count   = local.tem_dominio ? 1 : 0
+  count   = local.tem_dominio && var.habilitar_cdn ? 1 : 0
   zone_id = aws_route53_zone.principal[0].zone_id
   name    = var.dominio
   type    = "A"
 
   alias {
-    name                   = aws_cloudfront_distribution.site.domain_name
-    zone_id                = aws_cloudfront_distribution.site.hosted_zone_id
+    name                   = aws_cloudfront_distribution.site[0].domain_name
+    zone_id                = aws_cloudfront_distribution.site[0].hosted_zone_id
     evaluate_target_health = false
   }
 }

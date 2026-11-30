@@ -16,7 +16,7 @@ output "cognito_client_id" {
 }
 
 output "site_url" {
-  value = "https://${aws_cloudfront_distribution.site.domain_name}"
+  value = var.habilitar_cdn ? "https://${aws_cloudfront_distribution.site[0].domain_name}" : ""
 }
 
 output "site_bucket" {
