@@ -57,3 +57,9 @@ variable "image_tag" {
   description = "Tag da imagem das funções no ECR (o CD usa o SHA do commit)."
   type        = string
 }
+
+variable "dominio" {
+  description = "Domínio próprio (ex.: feedbly.click). Vazio = usa os endereços padrão da AWS, sem Route 53."
+  type        = string
+  default     = ""
+}

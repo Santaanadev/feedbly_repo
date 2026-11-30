@@ -26,3 +26,16 @@ output "site_bucket" {
 output "fila_dlq_url" {
   value = aws_sqs_queue.dlq.url
 }
+
+output "dominio_nameservers" {
+  description = "Aponte o registro de domínio para estes servidores de nomes."
+  value       = local.tem_dominio ? aws_route53_zone.principal[0].name_servers : []
+}
+
+output "api_url_dominio" {
+  value = local.tem_dominio ? "https://${local.dominio_api}" : ""
+}
+
+output "site_url_dominio" {
+  value = local.tem_dominio ? "https://${var.dominio}" : ""
+}

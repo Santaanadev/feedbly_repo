@@ -17,4 +17,10 @@ provider "aws" {
   }
 }
 
+# us-east-1 é obrigatória para o certificado usado pelo CloudFront
+provider "aws" {
+  alias  = "virginia"
+  region = "us-east-1"
+}
+
 data "aws_caller_identity" "atual" {}

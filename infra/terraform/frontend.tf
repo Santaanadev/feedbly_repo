@@ -23,6 +23,7 @@ resource "aws_cloudfront_distribution" "site" {
   enabled             = true
   default_root_object = "index.html"
   price_class         = "PriceClass_100"
+  aliases             = local.tem_dominio ? [var.dominio] : []
 
   origin {
     domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
@@ -46,7 +47,10 @@ resource "aws_cloudfront_distribution" "site" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = !local.tem_dominio
+    acm_certificate_arn            = local.tem_dominio ? aws_acm_certificate_validation.site[0].certificate_arn : null
+    ssl_support_method             = local.tem_dominio ? "sni-only" : null
+    minimum_protocol_version       = local.tem_dominio ? "TLSv1.2_2021" : null
   }
 }
 
