@@ -36,9 +36,14 @@ jobs:
       - name: Publicar a imagem no ECR
         run: |
           REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-2.amazonaws.com"
-          aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin "$REGISTRY"
-          docker build --platform linux/amd64 --provenance=false --sbom=false -t "$REGISTRY/feedbly-funcoes:${GITHUB_SHA}" .
-          docker push "$REGISTRY/feedbly-funcoes:${GITHUB_SHA}"
+          # As tags são imutáveis: se este commit já foi publicado, reaproveita a imagem.
+          if aws ecr describe-images --repository-name feedbly-funcoes --image-ids imageTag="${GITHUB_SHA}" >/dev/null 2>&1; then
+            echo "Imagem ${GITHUB_SHA} já existe no ECR; nada a publicar."
+          else
+            aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin "$REGISTRY"
+            docker build --platform linux/amd64 --provenance=false --sbom=false -t "$REGISTRY/feedbly-funcoes:${GITHUB_SHA}" .
+            docker push "$REGISTRY/feedbly-funcoes:${GITHUB_SHA}"
+          fi
 
       - uses: hashicorp/setup-terraform@v3
         with:
