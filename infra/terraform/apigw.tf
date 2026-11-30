@@ -118,6 +118,9 @@ resource "aws_api_gateway_deployment" "api" {
     redeploy = sha1(jsonencode([
       aws_api_gateway_method.rota,
       aws_api_gateway_integration.rota,
+      aws_api_gateway_integration.cors,
+      aws_api_gateway_integration_response.cors,
+      aws_api_gateway_gateway_response.cors,
       aws_api_gateway_model.ingest.schema,
     ]))
   }
