@@ -25,6 +25,7 @@
 | **IV — Repositório e Código** | 14. Repositório, rastreabilidade e execução |
 | **V — Entrega Final (Parte 2)** | 15. Modelos de serviço e escolha do banco de dados |
 |  | 16. Contêiner, Registry e DNS |
+|  | 17. Escalabilidade por requisições e FinOps |
 
 ## Parte I — Produto e Contexto
 
@@ -458,3 +459,43 @@ docker run --rm --entrypoint ls feedbly-funcoes /var/task/ingest
 | `api.<dominio>` | API Gateway, domínio customizado regional | ACM na região da API, validado por DNS |
 
 Sem a variável, nada disso é criado e o sistema continua acessível pelos endereços padrão da AWS. Depois da primeira criação da zona, é preciso apontar o registro do domínio para os servidores de nomes mostrados na saída `dominio_nameservers`; enquanto isso não for feito, a validação dos certificados fica pendente. O CloudFront só aceita conexões HTTPS (redirecionamento automático) com TLS 1.2 ou superior.
+
+### 17. Escalabilidade por requisições e FinOps
+
+**Limites configurados no código (Terraform).** Os valores abaixo protegem a conta de picos e de custo inesperado; todos são variáveis ajustáveis.
+
+| Controle | Valor padrão | Onde |
+| --- | --- | --- |
+| Taxa por chave de API | 20 req/s (rajada de 40) | usage plan e estágio do API Gateway |
+| Cota diária por chave | 10.000 requisições | usage plan |
+| Concorrência da classificação | até 5 execuções simultâneas, lotes de 10 mensagens | mapeamento SQS → Lambda |
+| Tentativas antes da DLQ | 3 | fila principal |
+| Orçamento mensal | US$ 5, com alerta por e-mail | AWS Budgets |
+
+**Faixas de escalonamento.**
+
+| Faixa | Volume | O que acontece | Ação |
+| --- | --- | --- | --- |
+| MVP | até 10 mil feedbacks/mês | tudo dentro do Free Tier | nenhuma |
+| Crescimento | até ~50 mil/mês (~50 empresas) | API Gateway sai da faixa gratuita; WAF opcional | ativar o WAF e acompanhar o painel de custos |
+| Pico | rajadas acima de 20 req/s | o API Gateway devolve 429 ao excedente; o que foi aceito vai para a fila | subir `throttle_rate` e `quota_diaria`, conferir a cota da Gemini |
+| Acima disso | centenas de milhares/mês | gargalo passa a ser a cota da IA, não a infraestrutura | plano pago da Gemini e aumento de `maximum_concurrency` |
+
+Como a ingestão só grava e enfileira, um pico enche a fila em vez de derrubar a API. A concorrência limitada a 5 é o freio que impede a fila de estourar a cota de requisições por minuto da Gemini.
+
+**Free Tier: o que cobre o projeto.** Valores conforme a lista de projetos do professor e a página de preços da AWS; confirmar na calculadora antes da apresentação, pois a AWS altera as faixas.
+
+| Serviço | Faixa gratuita | Uso do Feedbly |
+| --- | --- | --- |
+| Lambda | 1 milhão de requisições e 400 mil GB-s por mês (permanente) | cota diária de 10 mil por chave = 300 mil/mês no máximo, para a ingestão |
+| API Gateway | 1 milhão de chamadas por mês (12 primeiros meses) | idem |
+| SQS | 1 milhão de requisições por mês (permanente) | 3 a 4 operações por feedback |
+| DynamoDB | 25 GB e 25 RCU/WCU | poucos MB no MVP |
+| S3 / CloudFront | faixa gratuita do 1º ano | só arquivos estáticos |
+| Secrets Manager | sem faixa permanente (30 dias de teste por segredo) | US$ 0,80/mês, o maior custo fixo do MVP |
+| Route 53 | sem faixa gratuita | US$ 0,50/mês por zona hospedada, mais o registro anual do domínio |
+| ECR | 500 MB/mês no 1º ano | a política de ciclo de vida mantém só 10 imagens |
+
+**Custo atualizado da Fase 2.** US$ 14,04 (seção 12) + US$ 0,50 da zona hospedada = **≈ US$ 14,54/mês**, sem contar o registro do domínio. A estimativa oficial deve ser refeita na AWS Pricing Calculator com REST API, Secrets Manager, Route 53 e ECR, e o link colocado na seção 12.
+
+**Mitigação de custos.** (1) cota diária e limite de taxa no usage plan; (2) orçamento com alerta em US$ 5; (3) retenção de logs de 7 dias; (4) ciclo de vida do ECR; (5) `terraform destroy` ao fim da avaliação, que remove tudo, incluindo os segredos (recuperação imediata configurada em `dias_recuperacao_segredo`).
