@@ -1,0 +1,39 @@
+name: Site (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths: [frontend/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    # Só publica depois de configurar as variáveis API_URL e API_KEY_PUBLICA no repositório.
+    if: vars.API_URL != '' && vars.API_KEY_PUBLICA != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # A chave de ingestão é pública por desenho (só permite enviar feedbacks, com cota por dia).
+      - name: Configurar a página de demonstração
+        run: |
+          sed -i "s|https://SEU-API-ID.execute-api.us-east-2.amazonaws.com/prod|${{ vars.API_URL }}|; s|SUA-CHAVE-PUBLICA|${{ vars.API_KEY_PUBLICA }}|" frontend/index.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend
+      - id: deploy
+        uses: actions/deploy-pages@v4
