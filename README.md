@@ -41,6 +41,8 @@
 | Tema-base (professor) | Projeto 4 — Análise de Feedbacks de Usuários (Integração de APIs de IA) |
 | Produto escolhido | **Feedbly** — plataforma inteligente de feedback de usuário para SaaS |
 | Repositório GitHub | https://github.com/Santaanadev/freedbly-repo |
+| Site no ar (widget de demonstração) | https://santaanadev.github.io/freedbly-repo/ |
+| API no ar | `https://gjyr6fyr16.execute-api.us-east-2.amazonaws.com/prod` (região us-east-2) |
 | Colaborador a adicionar | `rafaellevissa` (perfil do professor) |
 | Integrantes do grupo | Matheus Cerqueira, Jefferson de Jesus e Ian Santana |
 
@@ -529,7 +531,9 @@ Como a ingestão só grava e enfileira, um pico enche a fila em vez de derrubar 
 
 Na nuvem, o Terraform injeta as variáveis de cada função e as chaves ficam no Secrets Manager. No CI/CD, o que não é segredo fica em *Variables* do GitHub (`AWS_ROLE_ARN`, `TFSTATE_BUCKET`, `ALERT_EMAIL`, `DOMINIO`) e o acesso à AWS usa OIDC, sem chave armazenada.
 
-**Evidências de funcionamento.** A preencher após o deploy, com prints e links.
+**Ambiente implantado.** Backend na AWS (us-east-2) e widget no GitHub Pages. O CloudFront está desativado por enquanto (`habilitar_cdn = false`) porque a conta nova da AWS ainda aguarda a verificação exigida para criar distribuições; o código do CloudFront e do DNS está pronto no Terraform.
+
+**Evidências de funcionamento.** Prints e links.
 
 | Evidência | Situação |
 | --- | --- |
