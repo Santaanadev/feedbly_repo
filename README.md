@@ -26,6 +26,7 @@
 | **V — Entrega Final (Parte 2)** | 15. Modelos de serviço e escolha do banco de dados |
 |  | 16. Contêiner, Registry e DNS |
 |  | 17. Escalabilidade por requisições e FinOps |
+|  | 18. Execução, configuração e evidências |
 
 ## Parte I — Produto e Contexto
 
@@ -499,3 +500,42 @@ Como a ingestão só grava e enfileira, um pico enche a fila em vez de derrubar 
 **Custo atualizado da Fase 2.** US$ 14,04 (seção 12) + US$ 0,50 da zona hospedada = **≈ US$ 14,54/mês**, sem contar o registro do domínio. A estimativa oficial deve ser refeita na AWS Pricing Calculator com REST API, Secrets Manager, Route 53 e ECR, e o link colocado na seção 12.
 
 **Mitigação de custos.** (1) cota diária e limite de taxa no usage plan; (2) orçamento com alerta em US$ 5; (3) retenção de logs de 7 dias; (4) ciclo de vida do ECR; (5) `terraform destroy` ao fim da avaliação, que remove tudo, incluindo os segredos (recuperação imediata configurada em `dias_recuperacao_segredo`).
+
+### 18. Execução, configuração e evidências
+
+**Integrantes e funções**
+
+| Integrante | Função |
+| --- | --- |
+| Matheus Cerqueira | a definir pelo grupo |
+| Jefferson de Jesus | a definir pelo grupo |
+| Ian Santana | a definir pelo grupo |
+
+**Execução em nuvem.** Passo a passo completo em `docs/DEPLOY.md` (bootstrap, imagem no ECR, Terraform, segredos, usuário de teste e domínio). **Execução local:** `npm ci && npm test` (seção 14); a imagem pode ser testada com `docker build -t feedbly-funcoes .`.
+
+**Rotas da API.** Tabela completa com método, autenticação e exemplos na seção 8. A coleção `postman/feedbly.postman_collection.json` exercita o fluxo inteiro: envio com chave de API, consulta com token do Cognito e verificação da classificação.
+
+**Variáveis de ambiente.** Nenhum valor real é versionado; `.env.example` traz só os nomes.
+
+| Variável | Usada por | Descrição |
+| --- | --- | --- |
+| `TABLE_NAME` | ingest, classify, read | nome da tabela DynamoDB |
+| `QUEUE_URL` | ingest | URL da fila SQS de classificação |
+| `TOPIC_ARN` | classify | tópico SNS dos alertas de urgência |
+| `GEMINI_SECRET_ID` | classify | nome do segredo com a chave da Gemini (Secrets Manager) |
+| `GEMINI_MODEL` | classify | modelo da Gemini usado na classificação |
+| `SLACK_SECRET_ID` | notify | nome do segredo com o webhook do Slack |
+| `GEMINI_API_KEY` | apenas `npm run eval:ia` | chave local para avaliar o prompt; nunca vai para o Git |
+
+Na nuvem, o Terraform injeta as variáveis de cada função e as chaves ficam no Secrets Manager. No CI/CD, o que não é segredo fica em *Variables* do GitHub (`AWS_ROLE_ARN`, `TFSTATE_BUCKET`, `ALERT_EMAIL`, `DOMINIO`) e o acesso à AWS usa OIDC, sem chave armazenada.
+
+**Evidências de funcionamento.** A preencher após o deploy, com prints e links.
+
+| Evidência | Situação |
+| --- | --- |
+| Pipeline CI e CD com execução verde | a anexar |
+| Imagem publicada no ECR | a anexar |
+| Coleção Postman executada (todos os testes passando) | a anexar |
+| Dashboard/widget no ar (URL do CloudFront ou domínio) | a anexar |
+| Feedback classificado no DynamoDB | a anexar |
+| Alarmes e orçamento no console | a anexar |
