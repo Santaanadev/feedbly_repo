@@ -1,6 +1,7 @@
 import type { APIGatewayProxyResult } from "aws-lambda";
 
-const headers = { "Content-Type": "application/json" };
+// CORS: o widget roda no site do cliente (outra origem). A autenticação usa cabeçalhos, não cookies.
+const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" };
 
 export interface DetalheErro {
   campo?: string;
