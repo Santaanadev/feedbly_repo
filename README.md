@@ -546,4 +546,4 @@ Na nuvem, o Terraform injeta as variáveis de cada função e as chaves ficam no
 | Coleção Postman executada (todos os testes passando) | a anexar |
 | Dashboard/widget no ar (URL do CloudFront ou domínio) | ![Widget](docs/evidencias/02-site-widget.jpg) — https://santaanadev.github.io/freedbly-repo/ |
 | Feedback classificado no DynamoDB | ![DynamoDB](docs/evidencias/04-dynamodb.jpg) |
-| Alarmes e orçamento no console | a anexar |
+| Alarmes e orçamento no console | ![Alarmes](docs/evidencias/05-alarmes.jpg) ![Orçamento](docs/evidencias/06-orcamento.jpg) |
