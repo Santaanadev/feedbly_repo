@@ -1,0 +1,387 @@
+{
+  "info": {
+    "name": "Feedbly API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Fluxo completo: ingestão (API Key) -> classificação assíncrona (Gemini) -> consulta no dashboard (token Cognito). Use o ID TOKEN do Cognito (contém custom:empresaId)."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://SEU-API-ID.execute-api.us-east-2.amazonaws.com/prod"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "idToken",
+      "value": ""
+    },
+    {
+      "key": "feedbackId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Enviar feedback (202)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/feedbacks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "feedbacks"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"conteudo\": \"O prazo de entrega passou de 5 dias. Se não resolver logo, vou cancelar minha assinatura.\",\n  \"nota\": 1,\n  \"idempotencyKey\": \"postman-0001-demo\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('202 Accepted', () => pm.response.to.have.status(202));",
+              "const d = pm.response.json();",
+              "pm.test('envelope de sucesso', () => pm.expect(d.sucesso).to.eql(true));",
+              "pm.test('status novo ou já processado', () => pm.expect(['novo','processado','alertaEnviado']).to.include(d.dados.status));",
+              "pm.collectionVariables.set('feedbackId', d.dados.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Reenviar o mesmo feedback (idempotente)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/feedbacks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "feedbacks"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"conteudo\": \"O prazo de entrega passou de 5 dias. Se não resolver logo, vou cancelar minha assinatura.\",\n  \"idempotencyKey\": \"postman-0001-demo\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('202 e marcado como duplicado', () => { pm.response.to.have.status(202); pm.expect(pm.response.json().dados.duplicado).to.eql(true); });",
+              "pm.test('mesmo ID do primeiro envio', () => pm.expect(pm.response.json().dados.id).to.eql(pm.collectionVariables.get('feedbackId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Feedback inválido (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{apiKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/feedbacks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "feedbacks"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"conteudo\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request (validação no API Gateway)', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Sem API Key (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/feedbacks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "feedbacks"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"conteudo\": \"teste\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 Forbidden (API Gateway exige a chave)', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Listar feedbacks do tenant (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{idToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/feedbacks?limite=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "feedbacks?limite=10"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('lista de itens', () => pm.expect(pm.response.json().dados.itens).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Filtrar por sentimento negativo (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{idToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/feedbacks?sentimento=negativo",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "feedbacks?sentimento=negativo"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('todos negativos', () => pm.response.json().dados.itens.forEach(i => pm.expect(i.sentimento).to.eql('negativo')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Detalhar feedback (200) - aguarde ~10 s após o passo 1",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{idToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/feedbacks/{{feedbackId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "feedbacks",
+            "{{feedbackId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const f = pm.response.json().dados;",
+              "pm.test('classificado pela IA', () => { pm.expect(f.status).to.be.oneOf(['processado','alertaEnviado']); pm.expect(f.sentimento).to.be.oneOf(['positivo','neutro','negativo']); pm.expect(f.urgencia).to.be.within(0,10); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Métricas agregadas (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{idToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/metrics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "metrics"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('estrutura de métricas', () => { const m = pm.response.json().dados; pm.expect(m).to.have.property('porSentimento'); pm.expect(m.temasTop).to.be.an('array'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Sem token (401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/feedbacks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "feedbacks"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401 Unauthorized (authorizer Cognito)', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
