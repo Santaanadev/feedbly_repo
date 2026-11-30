@@ -11,7 +11,7 @@ variable "nome" {
 variable "gemini_model" {
   description = "Modelo da Gemini API. Confirme o nome vigente no Google AI Studio."
   type        = string
-  default     = "gemini-2.5-flash"
+  default     = "gemini-3.1-flash-lite"
 }
 
 variable "alert_email" {

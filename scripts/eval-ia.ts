@@ -21,7 +21,7 @@ if (!chave) {
 const casos = JSON.parse(readFileSync("tests/ia/dataset.json", "utf8")) as Caso[];
 const analyzer = new SentimentAnalyzer({
   apiKeyProvider: async () => chave,
-  modelo: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+  modelo: process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
 });
 
 async function main() {
