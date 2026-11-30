@@ -42,6 +42,30 @@ resource "aws_s3_bucket_public_access_block" "tfstate" {
   restrict_public_buckets = true
 }
 
+# Registry privado das imagens das funções Lambda (o pipeline publica uma tag por commit).
+resource "aws_ecr_repository" "funcoes" {
+  name                 = "feedbly-funcoes"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = true
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+}
+
+# Mantém só as 10 imagens mais recentes para não gerar custo de armazenamento.
+resource "aws_ecr_lifecycle_policy" "funcoes" {
+  repository = aws_ecr_repository.funcoes.name
+  policy = jsonencode({
+    rules = [{
+      rulePriority = 1
+      description  = "manter as 10 imagens mais recentes"
+      selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 10 }
+      action       = { type = "expire" }
+    }]
+  })
+}
+
 # Provedor OIDC do GitHub: o pipeline troca o token do job por credenciais temporárias (sem chave fixa).
 resource "aws_iam_openid_connect_provider" "github" {
   url             = "https://token.actions.githubusercontent.com"
@@ -80,7 +104,8 @@ data "aws_iam_policy_document" "deploy" {
   statement {
     actions = [
       "apigateway:*", "lambda:*", "dynamodb:*", "sqs:*", "sns:*", "cognito-idp:*", "s3:*",
-      "cloudfront:*", "secretsmanager:*", "logs:*", "cloudwatch:*", "budgets:*",
+      "cloudfront:*", "secretsmanager:*", "logs:*", "cloudwatch:*", "budgets:*", "ecr:*",
+      "route53:*", "acm:*",
     ]
     resources = ["*"]
   }
@@ -103,6 +128,10 @@ resource "aws_iam_role_policy" "deploy" {
 
 output "role_arn_para_o_github" {
   value = aws_iam_role.deploy.arn
+}
+
+output "ecr_repositorio" {
+  value = aws_ecr_repository.funcoes.repository_url
 }
 
 output "bucket_tfstate" {
