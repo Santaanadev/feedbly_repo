@@ -1,0 +1,28 @@
+output "api_url" {
+  value = "https://${aws_api_gateway_rest_api.api.id}.execute-api.${var.aws_region}.amazonaws.com/${aws_api_gateway_stage.prod.stage_name}"
+}
+
+output "sandbox_api_key_value" {
+  value     = aws_api_gateway_api_key.sandbox.value
+  sensitive = true
+}
+
+output "cognito_user_pool_id" {
+  value = aws_cognito_user_pool.gestores.id
+}
+
+output "cognito_client_id" {
+  value = aws_cognito_user_pool_client.dashboard.id
+}
+
+output "site_url" {
+  value = "https://${aws_cloudfront_distribution.site.domain_name}"
+}
+
+output "site_bucket" {
+  value = aws_s3_bucket.site.bucket
+}
+
+output "fila_dlq_url" {
+  value = aws_sqs_queue.dlq.url
+}
