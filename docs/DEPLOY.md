@@ -1,0 +1,76 @@
+# Passo a passo do deploy
+
+Pré-requisitos: conta AWS, AWS CLI configurado, Terraform ≥ 1.10, Node.js ≥ 20, chave da Gemini API
+(Google AI Studio) e um webhook de entrada do Slack.
+
+## 1. Bootstrap (uma vez)
+
+Cria o bucket do estado do Terraform e a role que o GitHub Actions assume via OIDC.
+
+```bash
+cd infra/bootstrap
+terraform init
+terraform apply -var github_repo=Santaanadev/freedbly-repo
+```
+
+Anote `role_arn_para_o_github` e `bucket_tfstate`. No GitHub: **Settings → Secrets and variables → Actions → Variables**:
+
+| Variável | Valor |
+| --- | --- |
+| `AWS_ROLE_ARN` | `role_arn_para_o_github` |
+| `TFSTATE_BUCKET` | `bucket_tfstate` |
+| `ALERT_EMAIL` | e-mail que recebe alertas, alarmes e avisos de orçamento |
+
+## 2. Build e infraestrutura
+
+```bash
+npm ci
+npm run build                      # gera dist/<função>/index.js
+cd infra/terraform
+terraform fmt -recursive ..        # formatação oficial (o CI confere com fmt -check)
+cp backend.hcl.example backend.hcl # ajuste o nome do bucket
+terraform init -backend-config=backend.hcl
+terraform apply -var="alert_email=seu@email.com"
+```
+
+Depois do `apply`, confirme as inscrições de e-mail do SNS (chegam por e-mail).
+
+## 3. Segredos (nunca no Git)
+
+```bash
+aws secretsmanager put-secret-value --secret-id feedbly/gemini-api-key --secret-string "<CHAVE_DA_GEMINI>"
+aws secretsmanager put-secret-value --secret-id feedbly/slack-webhook  --secret-string "<URL_DO_WEBHOOK>"
+```
+
+## 4. Criar um gestor (Cognito) e testar
+
+```bash
+POOL=$(terraform output -raw cognito_user_pool_id)
+CLIENT=$(terraform output -raw cognito_client_id)
+aws cognito-idp admin-create-user --user-pool-id $POOL --username gestor@exemplo.com \
+  --user-attributes Name=email,Value=gestor@exemplo.com Name=email_verified,Value=true Name=custom:empresaId,Value=demo \
+  --message-action SUPPRESS
+aws cognito-idp admin-set-user-password --user-pool-id $POOL --username gestor@exemplo.com --password 'SenhaForte123' --permanent
+aws cognito-idp initiate-auth --client-id $CLIENT --auth-flow USER_PASSWORD_AUTH \
+  --auth-parameters USERNAME=gestor@exemplo.com,PASSWORD='SenhaForte123' --query 'AuthenticationResult.IdToken' --output text
+```
+
+Use o **ID token** (ele carrega `custom:empresaId`) na variável `idToken` do Postman. A chave de sandbox:
+`terraform output -raw sandbox_api_key_value` → variável `apiKey`. Importe `postman/feedbly.postman_collection.json`,
+ajuste `baseUrl` (`terraform output -raw api_url`) e execute a coleção na ordem.
+
+## 5. Publicar o widget
+
+O CD faz isso a cada merge na `main`. Manualmente: `aws s3 sync frontend s3://$(terraform output -raw site_bucket)`.
+
+## 6. Desligar (evita qualquer custo)
+
+```bash
+terraform destroy -var="alert_email=seu@email.com"
+```
+
+## Avaliar a qualidade da IA (sempre que o prompt mudar)
+
+```bash
+GEMINI_API_KEY=... npm run eval:ia
+```
