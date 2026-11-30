@@ -541,9 +541,9 @@ Na nuvem, o Terraform injeta as variáveis de cada função e as chaves ficam no
 
 | Evidência | Situação |
 | --- | --- |
-| Pipeline CI e CD com execução verde | a anexar |
+| Pipeline CI e CD com execução verde | ![Actions](docs/evidencias/01-actions.jpg) |
 | Imagem publicada no ECR | a anexar |
 | Coleção Postman executada (todos os testes passando) | a anexar |
-| Dashboard/widget no ar (URL do CloudFront ou domínio) | a anexar |
+| Dashboard/widget no ar (URL do CloudFront ou domínio) | ![Widget](docs/evidencias/02-site-widget.jpg) — https://santaanadev.github.io/freedbly-repo/ |
 | Feedback classificado no DynamoDB | a anexar |
 | Alarmes e orçamento no console | a anexar |
