@@ -23,6 +23,11 @@ provider "aws" {
 
 data "aws_caller_identity" "atual" {}
 
+locals {
+  dono_repo = split("/", var.github_repo)[0]
+  nome_repo = split("/", var.github_repo)[1]
+}
+
 resource "aws_s3_bucket" "tfstate" {
   bucket = "feedbly-tfstate-${data.aws_caller_identity.atual.account_id}"
 }
@@ -89,7 +94,14 @@ data "aws_iam_policy_document" "confianca" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main", "repo:${var.github_repo}:pull_request"]
+      # O GitHub passou a incluir os IDs numéricos do dono e do repositório no claim "sub"
+      # (repo:dono@ID/repo@ID:...); os dois formatos são aceitos.
+      values = [
+        "repo:${var.github_repo}:ref:refs/heads/main",
+        "repo:${var.github_repo}:pull_request",
+        "repo:${local.dono_repo}@*/${local.nome_repo}@*:ref:refs/heads/main",
+        "repo:${local.dono_repo}@*/${local.nome_repo}@*:pull_request",
+      ]
     }
   }
 }
