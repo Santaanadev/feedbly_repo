@@ -44,7 +44,7 @@
 | Site no ar (widget de demonstração) | https://santaanadev.github.io/freedbly-repo/ |
 | API no ar | `https://gjyr6fyr16.execute-api.us-east-2.amazonaws.com/prod` (região us-east-2) |
 | Colaborador a adicionar | `rafaellevissa` (perfil do professor) |
-| Integrantes do grupo | Matheus Cerqueira, Jefferson de Jesus, Ian Santana e Arthur |
+| Integrantes do grupo | Matheus Cerqueira, Jefferson de Jesus, Ian Santana e José Artur Moreira |
 
 O Feedbly usa uma arquitetura 100% serverless na AWS (API Gateway, Lambda, DynamoDB e demais serviços gerenciados), com a classificação de sentimento feita por uma API de IA externa (Gemini). Essa combinação segue a recomendação de custo zero do enunciado do Projeto 4 — sem servidor próprio para manter e com toda a infraestrutura dentro do Free Tier da AWS.
 
@@ -512,7 +512,7 @@ Como a ingestão só grava e enfileira, um pico enche a fila em vez de derrubar 
 | Ian Santana | Infraestrutura, CI/CD e deploy na AWS |
 | Matheus Cerqueira | Arquitetura, diagramas e documentação |
 | Jefferson de Jesus | Backend, integração com a IA e testes |
-| Arthur | Frontend (widget), coleção Postman e custos (FinOps) |
+| José Artur Moreira | Frontend (widget), coleção Postman e custos (FinOps) |
 
 **Execução em nuvem.** Passo a passo completo em `docs/DEPLOY.md` (bootstrap, imagem no ECR, Terraform, segredos, usuário de teste e domínio). **Execução local:** `npm ci && npm test` (seção 14); a imagem pode ser testada com `docker build -t feedbly-funcoes .`.
 
