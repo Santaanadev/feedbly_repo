@@ -1,4 +1,9 @@
-# Os pacotes vêm de `npm run build` (dist/<função>/index.js).
+# As quatro funções usam a mesma imagem de contêiner (Dockerfile na raiz), publicada no ECR pelo CD.
+# Cada função escolhe o handler pelo command da imagem.
+data "aws_ecr_repository" "funcoes" {
+  name = "feedbly-funcoes"
+}
+
 locals {
   funcoes = {
     ingest   = { timeout = 10, memoria = 256 }
@@ -27,13 +32,6 @@ locals {
   }
 }
 
-data "archive_file" "zip" {
-  for_each    = local.funcoes
-  type        = "zip"
-  source_dir  = "${path.module}/../../dist/${each.key}"
-  output_path = "${path.module}/.build/${each.key}.zip"
-}
-
 resource "aws_cloudwatch_log_group" "lambda" {
   for_each          = local.funcoes
   name              = "/aws/lambda/${var.nome}-${each.key}"
@@ -41,15 +39,17 @@ resource "aws_cloudwatch_log_group" "lambda" {
 }
 
 resource "aws_lambda_function" "this" {
-  for_each         = local.funcoes
-  function_name    = "${var.nome}-${each.key}"
-  role             = aws_iam_role.lambda[each.key].arn
-  runtime          = "nodejs20.x"
-  handler          = "index.handler"
-  filename         = data.archive_file.zip[each.key].output_path
-  source_code_hash = data.archive_file.zip[each.key].output_base64sha256
-  timeout          = each.value.timeout
-  memory_size      = each.value.memoria
+  for_each      = local.funcoes
+  function_name = "${var.nome}-${each.key}"
+  role          = aws_iam_role.lambda[each.key].arn
+  package_type  = "Image"
+  image_uri     = "${data.aws_ecr_repository.funcoes.repository_url}:${var.image_tag}"
+  timeout       = each.value.timeout
+  memory_size   = each.value.memoria
+
+  image_config {
+    command = ["${each.key}/index.handler"]
+  }
 
   environment {
     variables = local.ambiente[each.key]

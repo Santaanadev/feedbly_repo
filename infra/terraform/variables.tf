@@ -52,3 +52,8 @@ variable "dias_recuperacao_segredo" {
   type        = number
   default     = 0
 }
+
+variable "image_tag" {
+  description = "Tag da imagem das funções no ECR (o CD usa o SHA do commit)."
+  type        = string
+}
