@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Construir a imagem das funções
-        run: docker build -t feedbly-funcoes:ci .
+        run: docker build --platform linux/amd64 --provenance=false --sbom=false -t feedbly-funcoes:ci .
       - name: Conferir os handlers dentro da imagem
         run: docker run --rm --entrypoint ls feedbly-funcoes:ci /var/task/ingest /var/task/classify /var/task/read /var/task/notify
 
@@ -68,7 +68,7 @@ jobs:
             -backend-config="region=us-east-2" \
             -backend-config="use_lockfile=true"
         working-directory: infra/terraform
-      - run: terraform plan -no-color -input=false -var="image_tag=${{ github.sha }}" -var="dominio=${{ vars.DOMINIO }}" -var="alert_email=${{ vars.ALERT_EMAIL }}" | tee plan.txt
+      - run: terraform plan -no-color -input=false -var="image_tag=${{ github.sha }}" -var="dominio=${{ vars.DOMINIO }}" -var="habilitar_cdn=${{ vars.HABILITAR_CDN || 'true' }}" -var="alert_email=${{ vars.ALERT_EMAIL }}" | tee plan.txt
         working-directory: infra/terraform
       - name: Anexar o plan ao resumo do job
         run: |
