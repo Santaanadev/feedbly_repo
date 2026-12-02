@@ -20,6 +20,10 @@
     {
       "key": "feedbackId",
       "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
     }
   ],
   "item": [
@@ -50,7 +54,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"conteudo\": \"O prazo de entrega passou de 5 dias. Se não resolver logo, vou cancelar minha assinatura.\",\n  \"nota\": 1,\n  \"idempotencyKey\": \"postman-0001-demo\"\n}",
+          "raw": "{\n  \"conteudo\": \"O prazo de entrega passou de 5 dias. Se não resolver logo, vou cancelar minha assinatura.\",\n  \"nota\": 1,\n  \"idempotencyKey\": \"{{idempotencyKey}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -59,6 +63,16 @@
         }
       },
       "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// chave nova a cada execução, para o feedback passar pela classificação",
+              "pm.collectionVariables.set('idempotencyKey', 'postman-' + Date.now());"
+            ]
+          }
+        },
         {
           "listen": "test",
           "script": {
@@ -101,7 +115,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"conteudo\": \"O prazo de entrega passou de 5 dias. Se não resolver logo, vou cancelar minha assinatura.\",\n  \"idempotencyKey\": \"postman-0001-demo\"\n}",
+          "raw": "{\n  \"conteudo\": \"O prazo de entrega passou de 5 dias. Se não resolver logo, vou cancelar minha assinatura.\",\n  \"idempotencyKey\": \"{{idempotencyKey}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
