@@ -427,6 +427,14 @@ Mesmo na fase de crescimento o custo fica perto de US$ 16 por mês, e o WAF sozi
 
 Diagramas. `docs/diagrams/Feedbly_Diagramas_Arquitetura.drawio` (4 páginas, ícones oficiais AWS), usando apenas os serviços efetivamente empregados no código e no Terraform: (1) arquitetura serverless, (2) fluxo assíncrono, (3) segurança/IAM/multi-tenant, (4) CI/CD e IaC.
 
+![Arquitetura serverless](docs/diagrams/1-arquitetura.png)
+
+![Fluxo assíncrono do feedback](docs/diagrams/2-fluxo-assincrono.png)
+
+![Segurança, IAM e multi-tenant](docs/diagrams/3-seguranca.png)
+
+![CI/CD e infraestrutura como código](docs/diagrams/4-cicd.png)
+
 **Estrutura**
 
 ```text
