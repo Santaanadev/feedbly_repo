@@ -38,7 +38,7 @@ export class SentimentAnalyzer {
 
   constructor(private readonly opcoes: AnalyzerOpcoes) {
     this.fetchImpl = opcoes.fetchImpl ?? fetch;
-    this.timeoutMs = opcoes.timeoutMs ?? 10_000;
+    this.timeoutMs = opcoes.timeoutMs ?? 20_000;
   }
 
   async analisar(texto: string): Promise<Classificacao> {

@@ -22,7 +22,7 @@ export interface Dependencias {
 function dependenciasPadrao(): Dependencias {
   const analyzer = new SentimentAnalyzer({
     apiKeyProvider: () => lerSegredo(env("GEMINI_SECRET_ID")),
-    modelo: process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
+    modelo: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
   });
   return {
     repo: new FeedbackRepository(doc, env("TABLE_NAME")),
