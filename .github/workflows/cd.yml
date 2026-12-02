@@ -62,7 +62,7 @@ jobs:
           echo "SITE_BUCKET=$(terraform output -raw site_bucket)" >> "$GITHUB_ENV"
           echo "API_URL=$(terraform output -raw api_url)" >> "$GITHUB_ENV"
 
-      - name: Publicar frontend (widget e dashboard) no S3
+      - name: Publicar o widget no S3
         run: |
           aws s3 sync frontend "s3://${SITE_BUCKET}" --delete
           DIST_ID=$(aws cloudfront list-distributions \

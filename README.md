@@ -347,7 +347,7 @@ Docker: as quatro funções Lambda são empacotadas em **uma imagem de contêine
 
 Fluxo de trabalho: mudanças entram por branch e pull request; o CI precisa passar antes do merge na `main`, que dispara o CD.
 
-Pipeline CD: o deploy na AWS é feito pelo **GitHub Actions** autenticado via **OIDC** (sem chave de acesso de longa duração armazenada no GitHub), assumindo uma IAM role com permissão restrita aos recursos deste projeto. Merge na branch `main` constrói e publica a imagem no ECR (tag = SHA do commit), roda `terraform apply` apontando as Lambdas para essa tag e atualiza o dashboard no S3/CloudFront.
+Pipeline CD: o deploy na AWS é feito pelo **GitHub Actions** autenticado via **OIDC** (sem chave de acesso de longa duração armazenada no GitHub), assumindo uma IAM role com permissão restrita aos recursos deste projeto. Merge na branch `main` constrói e publica a imagem no ECR (tag = SHA do commit), roda `terraform apply` apontando as Lambdas para essa tag e copia o widget para o bucket S3 (o site público fica no GitHub Pages enquanto o CloudFront não é liberado).
 
 Versionamento: tags SemVer (`v1.2.0`) nas releases, changelog gerado a partir dos commits.
 
@@ -378,7 +378,7 @@ Observação. A Google não publica mais uma tabela fixa de RPM/RPD para o free 
 | --- | --- | --- |
 | AWS WAF | 1 Web ACL, 2 regras, 2 grupos de regras gerenciadas, ~1 milhão de requisições/mês | US$ 9,60 |
 | Amazon API Gateway (REST API) | ~1 milhão de requisições/mês | US$ 3,50 |
-| AWS Secrets Manager | 4 segredos (Gemini, Slack e demais) | US$ 1,55 |
+| AWS Secrets Manager | 2 segredos (Gemini e Slack) e ~150 mil chamadas de API/mês | US$ 1,55 |
 | Amazon Route 53 | 1 zona hospedada + consultas | US$ 0,90 |
 | Amazon DynamoDB (sob demanda) | ~110 mil gravações e ~1,1 milhão de leituras/mês | US$ 0,39 |
 | Amazon ECR | imagem das funções, ciclo de vida de 10 imagens | US$ 0,10 |
