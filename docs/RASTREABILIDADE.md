@@ -53,5 +53,5 @@ Para não haver divergência entre o documento e o código, estes itens do relat
 
 ## Resultado da última execução local
 
-`npm run lint`, `npm run typecheck`, `npm test` (45 testes) e `npm run build` passam. Cobertura de linhas dos
-serviços de domínio: 97%. `terraform fmt` e `terraform validate` foram executados e passaram com a infraestrutura anterior à migração das Lambdas para imagem e ao DNS; rodam novamente em todo pull request.
+`npm run lint`, `npm run typecheck`, `npm test` (47 testes) e `npm run build` passam. Cobertura de linhas dos
+serviços de domínio: 97%. `terraform fmt` e `terraform validate` passaram também depois da migração das Lambdas para imagem e do DNS, e rodam novamente em todo pull request. O `terraform apply` roda no CD a cada merge na `main`.

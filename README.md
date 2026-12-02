@@ -1,8 +1,8 @@
 # Plataforma Inteligente de Feedback de Usuário (SaaS)
 
-## Relatório de Planejamento Técnico e Arquitetural: 2ª Entrega (PEI)
+## Relatório Técnico e Arquitetural: 2ª Entrega (PEI)
 
-2026-09-17
+1ª entrega (planejamento): 17/09/2026. 2ª entrega (implementação e deploy): dezembro de 2026.
 
 ## Sumário
 
@@ -21,7 +21,7 @@
 |  | 10. Estratégia de Testes (QA) |
 |  | 11. DevOps, CI/CD e Infraestrutura como Código |
 | **III - Custos e Próximos Passos** | 12. Detalhamento de Custos |
-|  | 13. Checklist de Entrega e Próximos Passos |
+|  | 13. Checklist de entrega e feedback da Parte 1 |
 | **IV - Repositório e Código** | 14. Repositório, rastreabilidade e execução |
 | **V - Entrega Final (Parte 2)** | 15. Modelos de serviço e escolha do banco de dados |
 |  | 16. Contêiner, Registry e DNS |
@@ -103,34 +103,68 @@ Optamos por uma arquitetura 100% serverless na AWS: **API Gateway + Lambda + Dyn
 - **Amazon Cognito**: autenticação dos gestores no dashboard (User Pool), com tokens JWT validados nativamente pelo API Gateway.
 - **Amazon SQS**: fila de retry para chamadas à API de IA que falham ou demoram, com fila de mensagens mortas (DLQ) para falhas persistentes.
 - **Amazon SNS**: distribuição dos alertas de urgência para os canais configurados (hoje, um webhook do Slack).
-- **Amazon S3 + CloudFront**: hospedagem estática do dashboard e do script do widget embarcável, servidos via CDN.
-- **AWS WAF**: proteção na borda do API Gateway contra tráfego abusivo; tratado como item opcional na fase de MVP acadêmico (ver seção 12).
+- **AWS Secrets Manager + KMS**: guarda a chave da Gemini e o webhook do Slack; as Lambdas leem em tempo de execução.
+- **Amazon ECR**: registry da imagem de contêiner usada pelas quatro Lambdas (seção 16).
+- **Amazon CloudWatch + AWS Budgets**: logs, alarmes (DLQ, erros, 5XX, idade da fila) e orçamento mensal com alerta por e-mail.
+- **GitHub Pages** (no ar hoje) e **Amazon S3 + CloudFront** (no Terraform): hospedagem estática do widget e da página de demonstração. O CloudFront está desligado (`habilitar_cdn = false`) até a conta nova da AWS ser liberada para criar distribuições; enquanto isso o site sai pelo GitHub Pages, também com HTTPS.
+- **Route 53 + ACM** (no Terraform, opcional): DNS e certificados para domínio próprio, criados só quando a variável `dominio` é preenchida (seção 16).
+- **AWS WAF**: proteção na borda do API Gateway contra tráfego abusivo; planejado, fora do MVP por custar desde a primeira requisição (seção 12).
 
 **Por que não EC2 ou containers?** Uma instância ou um cluster ficaria ocioso a maior parte do tempo, porque o volume de feedbacks de um MVP é baixo e picos são raros, mas o custo de mantê-lo no ar é constante. O Lambda cobra por execução (1 milhão de requisições e 400 mil GB-segundos gratuitos por mês, de forma permanente) e o DynamoDB sob demanda cobra por requisição, então o custo acompanha o uso real do produto em vez de uma capacidade reservada.
 
+Diagrama do ambiente implantado (linha tracejada = previsto no Terraform ou no planejamento, mas desligado hoje). As quatro páginas detalhadas, com ícones AWS, estão em `docs/diagrams/Feedbly_Diagramas_Arquitetura.drawio`.
+
 ```mermaid
-flowchart TD
-  Widget[Widget] -->|API Key| APIGW[API Gateway]
-  Dashboard[Dashboard] -->|JWT| APIGW
-  Cognito[Cognito] -.autoriza.-> APIGW
-  WAF[WAF] -.protege.-> APIGW
-  S3[S3 + CloudFront] --> Dashboard
-  APIGW --> LIngestao[Lambda: Ingestao]
-  APIGW --> LLeitura[Lambda: Leitura]
-  LLeitura --> DDB[(DynamoDB)]
-  LIngestao --> DDB
-  LIngestao --> SQSQ[SQS]
-  SQSQ --> LClassifica[Lambda: Classificacao]
-  LClassifica --> Gemini[Gemini API]
-  LClassifica --> DDB
-  LClassifica --> SNS[SNS]
-  SNS --> LAlerta[Lambda: Notificacao]
-  LAlerta --> Slack[Slack]
+flowchart LR
+  subgraph Clientes
+    Usuario[Cliente final<br/>widget no site]
+    Gestor[Gestor<br/>Postman / dashboard]
+  end
+
+  Pages[GitHub Pages<br/>widget + demo, HTTPS] --> Usuario
+  CF[S3 + CloudFront<br/>desligado: habilitar_cdn=false] -.-> Usuario
+
+  subgraph AWS["AWS us-east-2"]
+    WAF[AWS WAF<br/>planejado] -.-> APIGW
+    APIGW[API Gateway REST<br/>usage plan, 20 req/s, 429]
+    Cognito[Cognito User Pool<br/>JWT]
+    LIng[Lambda ingest]
+    LRead[Lambda read]
+    SQS[SQS + DLQ]
+    LCls[Lambda classify]
+    DDB[(DynamoDB<br/>tabela única, KMS)]
+    SNS[SNS alertas]
+    LNot[Lambda notify]
+    SM[Secrets Manager]
+    ECR[ECR<br/>imagem das 4 Lambdas]
+    CW[CloudWatch + Budgets]
+  end
+
+  Usuario -->|POST + X-Api-Key| APIGW
+  Gestor -->|GET + Bearer JWT| APIGW
+  Cognito -.valida token.-> APIGW
+  APIGW --> LIng
+  APIGW --> LRead
+  LIng -->|status novo| DDB
+  LIng --> SQS
+  SQS --> LCls
+  LCls --> Gemini[Gemini API<br/>SaaS externo]
+  LCls -->|sentimento, tema, urgência| DDB
+  LCls --> SNS
+  SNS --> LNot
+  SNS --> Email[E-mail]
+  LNot --> Slack[Slack]
+  LRead --> DDB
+  LCls -.lê chave.-> SM
+  LNot -.lê webhook.-> SM
+  ECR -.imagem.-> LIng
+  GH[GitHub Actions<br/>OIDC] -->|docker push| ECR
+  GH -->|terraform apply| AWS
 ```
 
-Perímetro e rede. Não há VPC própria: todos os componentes são serviços gerenciados acessados via API Gateway, que já opera dentro da rede da AWS. O dashboard e o widget são entregues via CloudFront (TLS gerenciado pelo ACM), e o AWS WAF pode ser anexado ao API Gateway para filtrar padrões de abuso antes que a requisição chegue à Lambda, a ser ativado quando o produto sair do ambiente acadêmico controlado.
+Perímetro e rede. Não há VPC própria: todos os componentes são serviços gerenciados acessados via API Gateway, que já opera dentro da rede da AWS. Hoje o widget é entregue pelo GitHub Pages (HTTPS do próprio GitHub) e a API pelo endpoint HTTPS padrão do API Gateway; com a conta liberada, o CloudFront (TLS 1.2+ com certificado do ACM) assume o site. O AWS WAF pode ser anexado ao API Gateway para filtrar padrões de abuso antes que a requisição chegue à Lambda, a ser ativado quando o produto sair do ambiente acadêmico controlado.
 
-Ponto de atenção. Diferente de planos gratuitos de hospedagem com restrição de uso comercial, o Free Tier da AWS não impõe esse tipo de limitação, Lambda, DynamoDB sob demanda e API Gateway têm faixas gratuitas pensadas para produção, não apenas para testes. O único serviço com custo desde a primeira requisição é o AWS WAF (ver seção 12); por isso ele é tratado como opcional na fase de MVP.
+Ponto de atenção. Diferente de planos gratuitos de hospedagem com restrição de uso comercial, o Free Tier da AWS não impõe esse tipo de limitação: Lambda, DynamoDB, SQS e SNS têm faixas sempre gratuitas pensadas para produção, não apenas para testes. API Gateway, Secrets Manager e ECR cobram por uso (centavos no volume do MVP, cobertos pelos créditos da conta nova, ver seção 17). O AWS WAF tem o maior custo fixo (seção 12), por isso fica como opcional na fase de MVP.
 
 ### 4. Planejamento de Segurança Cloud e Gestão de Acessos
 
@@ -166,7 +200,7 @@ Como a arquitetura é serverless, não há instâncias fixas para dimensionar ma
 | API Gateway | 10.000 requisições/segundo por conta | tráfego do widget muito acima do esperado | usage plan por cliente + aumento de cota |
 | Gemini API (IA externa) | cota de requisições por minuto do plano gratuito | fila SQS crescendo (mensagens não processadas) | fila de retry absorve picos; avaliar plano pago |
 
-Escala geográfica. O dashboard e o widget são entregues pela **Amazon CloudFront**, com pontos de presença distribuídos globalmente, então o gestor ou o usuário final sempre carrega a aplicação do ponto mais próximo, sem replicar a API em múltiplas regiões.
+Escala geográfica. Os arquivos estáticos (widget e página) saem de uma CDN, hoje a do GitHub Pages e, com a conta liberada, a **Amazon CloudFront**, então o usuário final carrega o script do ponto mais próximo, sem replicar a API em múltiplas regiões. A API fica em uma única região (us-east-2); a justificativa está na seção 17.
 
 Princípio de design: nenhuma requisição do cliente final espera a resposta da IA. A ingestão é sempre imediata (grava e responde 202); a classificação roda em segundo plano. Isso protege a experiência do usuário final mesmo se a Gemini API estiver lenta, e evita que um pico de feedbacks derrube o tempo de resposta do widget.
 
@@ -288,11 +322,11 @@ Tema claro/escuro: implementado desde o início via variáveis CSS (tokens), nã
 
 ### 10. Estratégia de Testes (Quality Assurance)
 
-**Testes unitários** cobrem `SentimentAnalyzer`, `AlertService` e os handlers de cada Lambda isoladamente, com chamadas externas (API do Gemini, AWS SDK) mockadas (`msw`/`nock` para HTTP, `aws-sdk-client-mock` para o DynamoDB).
+**Testes unitários (47, Vitest)** cobrem `SentimentAnalyzer`, as regras de alerta e métricas, os esquemas Zod, o `FeedbackRepository` e os handlers de cada Lambda isoladamente. As chamadas externas são simuladas: a API da Gemini por um `fetch` falso injetado no `SentimentAnalyzer` (`vi.fn`) e o AWS SDK (DynamoDB, SQS, SNS, Secrets Manager) pelo `aws-sdk-client-mock`. Assim os testes rodam no CI sem conta AWS e sem gastar cota da IA.
 
-**Testes de integração** usam o **DynamoDB Local** (container Docker que replica a API do DynamoDB sem custo e sem depender da nuvem) para validar o `FeedbackRepository` e as consultas por partição de ponta a ponta, sem tocar dados reais.
+**Testes de ponta a ponta:** coleção Postman (`postman/feedbly.postman_collection.json`), executável pelo Newman, contra o estágio `prod` do API Gateway já implantado, cobrindo ingestão → classificação → consulta. Ela roda manualmente; ainda não faz parte do CI.
 
-Testes E2E: coleção Postman/**Newman** (CLI) executada contra o estágio de homologação do API Gateway, cobrindo o fluxo completo de ingestão → classificação → alerta.
+Não usamos o DynamoDB Local: o comportamento do repositório (chaves, idempotência, paginação) é verificado com o SDK simulado, e o comportamento real foi conferido no ambiente implantado (evidência na seção 18).
 
 Teste de qualidade da classificação de IA: conjunto de textos de exemplo com sentimento/tema esperados definidos manualmente (dataset de validação), usado para medir a acurácia do prompt e detectar regressão sempre que o prompt da IA for alterado, um teste que a maioria dos projetos com IA esquece de fazer.
 
@@ -302,14 +336,16 @@ Meta de cobertura: 80% nos serviços de domínio (`SentimentAnalysisService`, `A
 
 Infraestrutura como código. Toda a infraestrutura (API Gateway, Lambdas, tabela DynamoDB, filas, tópicos, bucket S3, distribuição CloudFront) é declarada em **Terraform**, versionado no mesmo repositório do código. Não há configuração manual feita direto no console da AWS: qualquer mudança passa por um `terraform plan`/`apply` revisado em pull request.
 
-Docker: as quatro funções Lambda são empacotadas em **uma imagem de contêiner** (`Dockerfile` na raiz), publicada no **Amazon ECR** a cada merge na `main` (detalhes na seção 16). O Docker também roda o **DynamoDB Local** nos testes de integração.
+Docker: as quatro funções Lambda são empacotadas em **uma imagem de contêiner** (`Dockerfile` na raiz), publicada no **Amazon ECR** a cada merge na `main` (detalhes na seção 16).
 
-**Pipeline CI (GitHub Actions, em toda Pull Request):**
+**Pipeline CI (`ci.yml`, GitHub Actions, em todo pull request):**
 
-1. Lint e checagem de tipos (ESLint + TypeScript) em cada pull request.
-2. Testes unitários e de integração (com DynamoDB Local) rodando no GitHub Actions.
-3. `terraform plan` executado e anexado ao pull request para revisão antes do merge.
-4. Build do projeto e da imagem Docker, com conferência dos handlers dentro da imagem.
+1. Lint e checagem de tipos (ESLint + TypeScript).
+2. Testes com cobertura mínima de 80% nos serviços de domínio e build das funções.
+3. Build da imagem Docker, com conferência dos quatro handlers dentro dela.
+4. `terraform fmt -check` e `terraform validate`; com a role da AWS configurada, `terraform plan` anexado ao resumo do job.
+
+Fluxo de trabalho: mudanças entram por branch e pull request; o CI precisa passar antes do merge na `main`, que dispara o CD.
 
 Pipeline CD: o deploy na AWS é feito pelo **GitHub Actions** autenticado via **OIDC** (sem chave de acesso de longa duração armazenada no GitHub), assumindo uma IAM role com permissão restrita aos recursos deste projeto. Merge na branch `main` constrói e publica a imagem no ECR (tag = SHA do commit), roda `terraform apply` apontando as Lambdas para essa tag e atualiza o dashboard no S3/CloudFront.
 
@@ -321,15 +357,15 @@ Gestão de segredos. Segredos de runtime (`GEMINI_API_KEY`, webhook do Slack) fi
 
 ### 12. Detalhamento de Custos
 
-Fase 1, MVP acadêmico. Estimativa construída na AWS Pricing Calculator (região Leste dos EUA, Ohio, mesma do exemplo do professor, para manter a comparação justa), com volumes compatíveis com o uso do projeto durante a disciplina.
+Fase 1, MVP acadêmico. Estimativa construída na AWS Pricing Calculator (região us-east-2, Ohio, a mesma do deploy; a escolha da região é justificada na seção 17), com volumes compatíveis com o uso do projeto durante a disciplina.
 
 | Serviço | Uso estimado | Custo mensal |
 | --- | --- | --- |
 | AWS Lambda | \~10 mil execuções/mês | US$ 0,00 (dentro do 1 milhão de requisições grátis por mês, permanente) |
-| Amazon API Gateway | \~10 mil requisições/mês | US$ 0,00 (dentro do 1 milhão de chamadas grátis do Free Tier de 12 meses) |
+| Amazon API Gateway | \~10 mil requisições/mês | US$ 0,04 (US$ 3,50 por milhão na REST API; sem faixa gratuita permanente, coberto pelos créditos da conta nova) |
 | Amazon DynamoDB (sob demanda) | volume do MVP (leituras/escritas e poucos MB de dados) | US$ 0,00 – 0,05 |
 | Amazon Cognito | poucos gestores cadastrados | US$ 0,00 (dentro do free tier de usuários ativos mensais) |
-| Amazon S3 + CloudFront | build estático do dashboard e do widget | US$ 0,00 (dentro do Free Tier de 12 meses) |
+| Amazon S3 + CloudFront | build estático do dashboard e do widget | US$ 0,00 (hoje no GitHub Pages; S3/CloudFront ficam centavos no volume do MVP) |
 | Amazon SQS + SNS | volume do MVP | US$ 0,00 (dentro de 1 milhão de mensagens grátis por mês, permanente) |
 
 Observação. A Google não publica mais uma tabela fixa de RPM/RPD para o free tier da Gemini API na documentação, o valor exato aparece apenas dentro do Google AI Studio, vinculado à conta usada. Confirmar esse número lá antes de codificar contando com uma capacidade específica.
@@ -352,6 +388,38 @@ Observação. A Google não publica mais uma tabela fixa de RPM/RPD para o free 
 | **Total estimado** | [AWS Pricing Calculator](https://calculator.aws/#/estimate?id=1c59b4b0a0d33a9e50b89f0e6e591f7eaa798714) | **US$ 16,20/mês** (≈ US$ 194,40/ano) |
 
 Mesmo na fase de crescimento o custo fica perto de US$ 16 por mês, e o WAF sozinho responde por US$ 9,60 disso. Sem ele, o gasto é bem pequeno, o que mantém o projeto dentro da ideia de custo zero ou próximo disso pedida no enunciado.
+
+### 13. Checklist de entrega e feedback da Parte 1
+
+**Apontamentos do professor na Parte 1 (Equipe 2, Feedbly)**
+
+| Apontamento | Como foi resolvido | Onde conferir |
+| --- | --- | --- |
+| Alinhamento total entre o diagrama de arquitetura e os serviços serverless efetivamente empregados | diagramas refeitos só com os serviços do código e do Terraform; o que está desligado ou planejado aparece marcado como tal | seção 3 (diagrama), `docs/diagrams/`, `infra/terraform/` |
+| Repositório além do README inicial, com código funcional e rastreabilidade | 4 Lambdas, 47 testes, Terraform, Dockerfile, CI/CD e deploy ativo na AWS; matriz requisito → código → teste → recurso | seção 14, `src/`, `tests/`, `docs/RASTREABILIDADE.md`, seção 18 |
+
+**Itens do barema da Parte 2**
+
+| Dimensão | Item | Situação | Onde |
+| --- | --- | --- | --- |
+| 1. Arquitetura | provedor e paradigma coerentes (AWS, serverless) | feito | seções 3 e 15 |
+| 1. Arquitetura | justificativa SQL x NoSQL e modelagem | feito | seções 6 e 15 |
+| 1. Arquitetura | diagrama atualizado no README | feito | seção 3 |
+| 2. Segurança | autenticação (Cognito/JWT e API Key) | feito | seção 4, `apigw.tf`, `cognito.tf` |
+| 2. Segurança | segredos fora do Git (`.env.example`, Secrets Manager, OIDC) | feito | seções 4 e 18 |
+| 2. Segurança | HTTPS e estratégia de DNS | HTTPS ativo; DNS no Terraform, sem domínio registrado | seção 16, `dns.tf` |
+| 2. Segurança | WAF/firewall de borda | planejado (custo); hoje throttling e cota no API Gateway | seções 12 e 17 |
+| 3. Escalabilidade | faixas de requisições por segundo | feito | seção 17 |
+| 3. Escalabilidade | estratégia de escala (concorrência, fila) | feito | seções 5 e 17 |
+| 3. Escalabilidade | justificativa da região | feito | seção 17 |
+| 4. DevOps | Dockerfile multi-stage e imagem no ECR | feito | seção 16 |
+| 4. DevOps | pipeline com build, lint/testes e deploy | feito | seção 11, `.github/workflows/` |
+| 5. FinOps | calculadora oficial, cotas gratuitas e orçamento com alerta | feito | seções 12 e 17 |
+| 6. Repositório | README, rotas e instruções de execução | feito | seções 8, 14 e 18 |
+| 6. Repositório | branches, PRs, Issues/Kanban e commits de todos | em andamento | aba Issues/Projects do GitHub |
+| 7. Diferencial | tema + urgência + alertas, além do sentimento | feito | seções 1 e 7 |
+
+**Ainda pendente:** interface do dashboard (hoje o gestor consulta pela API/Postman), rotas de administração e LGPD, WAF ativo e domínio próprio. Estão listados em `docs/RASTREABILIDADE.md`.
 
 ## Parte IV: Repositório, Código e Rastreabilidade (2ª entrega)
 
@@ -481,18 +549,33 @@ Limites configurados no Terraform. Servem para proteger a conta de picos e de cu
 
 A ingestão só grava e coloca na fila, então um pico enche a fila em vez de derrubar a API. A concorrência limitada a 5 evita que a classificação estoure a cota por minuto da Gemini.
 
-Free Tier: o que cobre o projeto. Os valores vêm da lista de projetos do professor e da página de preços da AWS. A AWS muda as faixas de vez em quando, então vale conferir na calculadora antes da apresentação.
+Free Tier: o que cobre o projeto. Atenção: a conta usada no deploy foi criada no modelo novo da AWS (contas abertas a partir de julho de 2025), no **plano gratuito com créditos**: a conta recebe créditos iniciais e fica no plano gratuito por até 6 meses ou até os créditos acabarem, sem cobrança no cartão enquanto não mudar para o plano pago. Os serviços com faixa **sempre gratuita** (Lambda, DynamoDB, SQS, SNS, Cognito) continuam valendo depois disso; os que eram "12 meses grátis" no modelo antigo (API Gateway, S3, CloudFront, ECR) hoje consomem créditos. Os valores abaixo vêm da página de preços da AWS e devem ser conferidos na calculadora antes da apresentação.
 
 | Serviço | Faixa gratuita | Uso do Feedbly |
 | --- | --- | --- |
 | Lambda | 1 milhão de requisições e 400 mil GB-s por mês (permanente) | cota diária de 10 mil por chave = 300 mil/mês no máximo, para a ingestão |
-| API Gateway | 1 milhão de chamadas por mês (12 primeiros meses) | idem |
+| API Gateway (REST) | sem faixa permanente no plano novo; US$ 3,50 por milhão, coberto pelos créditos | idem |
 | SQS | 1 milhão de requisições por mês (permanente) | 3 a 4 operações por feedback |
-| DynamoDB | 25 GB e 25 RCU/WCU | poucos MB no MVP |
-| S3 / CloudFront | faixa gratuita do 1º ano | só arquivos estáticos |
+| SNS | 1 milhão de publicações e 1.000 e-mails por mês (permanente) | só feedbacks acima do limiar de urgência |
+| DynamoDB | 25 GB de armazenamento (permanente) | poucos MB no MVP; modo sob demanda cobra por requisição, centavos nesse volume |
+| Cognito | faixa permanente de usuários ativos por mês (Lite) | poucos gestores |
+| S3 / CloudFront | consomem créditos no plano novo | hoje não usados: o site está no GitHub Pages (grátis) |
+| Gemini API | cota gratuita por minuto/dia, definida por conta no Google AI Studio | limitada pela concorrência 5 da classificação |
 | Secrets Manager | sem faixa permanente (30 dias de teste por segredo) | US$ 0,80/mês, o maior custo fixo do MVP |
 | Route 53 | sem faixa gratuita | US$ 0,50/mês por zona hospedada, mais o registro anual do domínio |
-| ECR | 500 MB/mês no 1º ano | a política de ciclo de vida mantém só 10 imagens |
+| ECR | 500 MB/mês de armazenamento; no plano novo consome créditos | a política de ciclo de vida mantém só 10 imagens |
+
+**Escolha da região: us-east-2 (Ohio) em vez de sa-east-1 (São Paulo).**
+
+| Critério | us-east-2 (escolhida) | sa-east-1 (São Paulo) |
+| --- | --- | --- |
+| Custo | preços de referência da AWS | em geral mais cara para os mesmos serviços (API Gateway, DynamoDB, Secrets Manager, transferência de dados) |
+| Latência para o usuário no Brasil | maior (da ordem de 120 a 150 ms por ida e volta) | menor (dezenas de ms) |
+| Impacto da latência no Feedbly | pequeno: a ingestão responde 202 sem esperar a IA, e o widget é estático, servido por CDN | ganho pouco perceptível no fluxo assíncrono |
+| Distância da IA | a Gemini API é atendida pela infraestrutura do Google, sem região brasileira dedicada; a chamada já sai do país em qualquer caso | não reduz a latência da classificação |
+| Serviços e novidades | todos os serviços usados estão disponíveis | todos disponíveis, mas lançamentos chegam depois |
+
+Escolhemos us-east-2 porque o fluxo que o usuário sente (enviar o feedback) é assíncrono e o custo pesa mais que algumas dezenas de milissegundos. Preferimos Ohio a us-east-1 (Virgínia) por ter os mesmos preços e ser uma região menos concentrada. A exceção é o certificado do CloudFront, que a AWS exige em us-east-1 (provider `aws.virginia` no Terraform). Se um cliente exigir dados armazenados no Brasil (LGPD contratual), a região é a variável `aws_region` do Terraform; mudar também exige ajustar a região fixa nos workflows e refazer o bootstrap.
 
 Custo da Fase 2. Refizemos a estimativa na AWS Pricing Calculator com REST API, Secrets Manager, Route 53, ECR, WAF e os demais serviços: US$ 16,20 por mês, [link](https://calculator.aws/#/estimate?id=1c59b4b0a0d33a9e50b89f0e6e591f7eaa798714). Não inclui o registro do domínio.
 
@@ -533,7 +616,7 @@ Evidências de funcionamento:
 
 | Evidência | Situação |
 | --- | --- |
-| Pipeline CI e CD com execução verde | ![Actions](docs/evidencias/01-actions.jpg) |
+| Pipeline CD (deploy) com execução verde; o CI roda em cada pull request | ![Actions](docs/evidencias/01-actions.jpg) |
 | Imagem publicada no ECR | ![ECR](docs/evidencias/03-ecr.jpg) |
 | Coleção Postman executada (todos os testes passando) | a anexar |
 | Dashboard/widget no ar (URL do CloudFront ou domínio) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://santaanadev.github.io/freedbly-repo/ |
