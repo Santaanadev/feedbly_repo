@@ -626,7 +626,7 @@ Evidências de funcionamento:
 | --- | --- |
 | Pipeline CD (deploy) com execução verde; o CI roda em cada pull request | ![Actions](docs/evidencias/01-actions.jpg) |
 | Imagem publicada no ECR | ![ECR](docs/evidencias/03-ecr.jpg) |
-| Coleção Postman executada (todos os testes passando) | a anexar |
+| Coleção Postman executada (17 de 17 testes passando) | ![Postman](docs/evidencias/07-postman.jpg) |
 | Dashboard/widget no ar (URL do CloudFront ou domínio) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://santaanadev.github.io/freedbly-repo/ |
 | Feedback classificado no DynamoDB | ![DynamoDB](docs/evidencias/04-dynamodb.jpg) |
 | Alarmes e orçamento no console | ![Alarmes](docs/evidencias/05-alarmes.jpg) ![Orçamento](docs/evidencias/06-orcamento.jpg) |
