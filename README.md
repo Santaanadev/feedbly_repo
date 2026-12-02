@@ -54,7 +54,7 @@ A versão mínima do tema (Projeto 4) prevê apenas classificar o sentimento do 
 
 1. Multi-tenant real. Não é um app de demonstração: cada empresa cliente tem seu próprio tenant isolado, com chaves de API próprias e dados segregados, como um SaaS de verdade.
 2. Extração de tema/categoria, além do sentimento. A IA identifica *sobre o que* o cliente está falando (atendimento, entrega, preço, produto etc.), permitindo agrupar feedbacks por assunto e não só por polaridade.
-3. Score de urgência (0–10). A IA estima o quão crítico é o feedback (ex.: ameaça de cancelamento pesa mais que uma reclamação leve), permitindo priorizar respostas.
+3. Score de urgência (0 a 10). A IA estima o quão crítico é o feedback (ex.: ameaça de cancelamento pesa mais que uma reclamação leve), permitindo priorizar respostas.
 4. Motor de alertas em tempo real. Quando um feedback ultrapassa um limiar de urgência/negatividade, a plataforma dispara notificação automática (Slack/e-mail) para o gestor, fecha o ciclo de ação, em vez de só armazenar o resultado.
 5. Painel analítico agregado. Tendência de sentimento ao longo do tempo e ranking dos temas mais citados, dando visão executiva, não só o dado bruto por feedback.
 6. Widget embutível. Snippet JS que qualquer site instala em minutos, reduzindo a fricção de adotar a plataforma. Este é o principal motor de aquisição de clientes do produto.
@@ -141,7 +141,7 @@ flowchart LR
   end
 
   Usuario -->|POST + X-Api-Key| APIGW
-  Gestor -->|GET + Bearer JWT| APIGW
+  Gestor -->|GET + ID token JWT| APIGW
   Cognito -.valida token.-> APIGW
   APIGW --> LIng
   APIGW --> LRead
@@ -268,7 +268,7 @@ Acesso aos dados. As Lambdas usam o `DynamoDBDocumentClient` do AWS SDK v3, que 
 3. O dashboard chama `GET /feedbacks` no API Gateway, enviando o token no cabeçalho `Authorization`.
 4. O **authorizer do API Gateway** valida o token com o Cognito antes de invocar a Lambda.
 5. A `DashboardQueryHandler` extrai o `empresaId` do contexto de autorização e consulta apenas a partição correspondente.
-6. O resultado é paginado e devolvido ao dashboard, que renderiza a lista de feedbacks e os indicadores agregados.
+6. O resultado é paginado e devolvido em JSON. Hoje o gestor consulta pela API (Postman ou curl); a tela do dashboard que vai mostrar a lista e os indicadores está planejada (issue #8).
 
 ### 8. Design e Documentação da API REST
 
@@ -277,27 +277,27 @@ Versionamento: todas as rotas iniciam com `/api/v1/`.
 | Método | Rota | Descrição | Autenticação |
 | --- | --- | --- | --- |
 | POST | /api/v1/feedbacks | Recebe um novo feedback do widget | API Key (usage plan) |
-| GET | /api/v1/feedbacks | Lista feedbacks da empresa autenticada, com filtros | Cognito (Bearer) |
-| GET | /api/v1/feedbacks/{id} | Detalha um feedback específico | Cognito (Bearer) |
-| GET | /api/v1/metrics | Retorna métricas agregadas (volume, sentimento, temas) | Cognito (Bearer) |
-| GET | /api/v1/alerts | Lista alertas gerados e status de envio *(planejada)* | Cognito (Bearer) |
-| POST | /api/v1/companies | Cadastra uma nova empresa (onboarding) *(planejada)* | Cognito (Bearer, admin) |
-| PATCH | /api/v1/companies/{id}/settings | Atualiza limiar de urgência e canal de alerta *(planejada)* | Cognito (Bearer, admin) |
-| DELETE | /api/v1/companies/{id}/data | Solicita exclusão dos dados da empresa (LGPD) *(planejada)* | Cognito (Bearer, admin) |
+| GET | /api/v1/feedbacks | Lista feedbacks da empresa autenticada, com filtros | Cognito (ID token) |
+| GET | /api/v1/feedbacks/{id} | Detalha um feedback específico | Cognito (ID token) |
+| GET | /api/v1/metrics | Retorna métricas agregadas (volume, sentimento, temas) | Cognito (ID token) |
+| GET | /api/v1/alerts | Lista alertas gerados e status de envio *(planejada)* | Cognito (ID token) |
+| POST | /api/v1/companies | Cadastra uma nova empresa (onboarding) *(planejada)* | Cognito (ID token, admin) |
+| PATCH | /api/v1/companies/{id}/settings | Atualiza limiar de urgência e canal de alerta *(planejada)* | Cognito (ID token, admin) |
+| DELETE | /api/v1/companies/{id}/data | Solicita exclusão dos dados da empresa (LGPD) *(planejada)* | Cognito (ID token, admin) |
 
-Autenticação. Dois esquemas coexistem: o endpoint de ingestão (usado pelo widget, embarcado em sites de terceiros) usa `X-Api-Key`, controlada por um usage plan do API Gateway; as demais rotas exigem `Authorization: Bearer <token>` emitido pelo Amazon Cognito e validado por um authorizer nativo do API Gateway, sem código de validação de token escrito à mão.
+Autenticação. Dois esquemas coexistem: o endpoint de ingestão (usado pelo widget, embarcado em sites de terceiros) usa `X-Api-Key`, controlada por um usage plan do API Gateway; as demais rotas exigem o ID token emitido pelo Amazon Cognito no cabeçalho `Authorization` (o token puro, sem o prefixo "Bearer") e validado por um authorizer nativo do API Gateway, sem código de validação de token escrito à mão.
 
 Validação e formato de resposta. Payloads são validados com **Zod** antes de tocar o DynamoDB; erros de schema retornam `400` com a lista de campos inválidos. Toda resposta segue um envelope simples, com um campo `sucesso` booleano e os campos `dados` ou `erro` conforme o caso.
 
-Códigos de status: `202` (aceito para processamento assíncrono), `200`, `400` (payload inválido), `401` (não autenticado), `403` (tenant incorreto), `429` (rate limit excedido), `500`.
+Códigos de status: `202` (aceito para processamento assíncrono), `200`, `400` (payload inválido), `401` (sem token ou token inválido), `403` (sem chave de API), `404` (feedback inexistente ou de outra empresa), `429` (rate limit excedido), `500`.
 
 Documentação. O **API Gateway** exporta a especificação OpenAPI da API automaticamente a partir das rotas configuradas, então a documentação fica sempre sincronizada com o que está de fato implantado, sem depender de anotações mantidas manualmente no código.
 
 ### 9. Design System (Dashboard)
 
-Esta seção define o ponto de partida do design visual do dashboard, a ser evoluído nas próximas entregas.
+Esta seção define o design planejado para a tela do dashboard, que ainda não foi construída (issue #8). Hoje existe só o widget de envio.
 
-Stack de UI: Next.js + Tailwind CSS + shadcn/ui, com build estático (`next export`) hospedado no Amazon S3 e servido via CloudFront.
+Stack prevista: Next.js + Tailwind CSS + shadcn/ui, com build estático publicado no mesmo bucket S3 do widget.
 
 **Paleta**
 
@@ -318,7 +318,7 @@ Componentes-base a construir primeiro: badge de sentimento, card de feedback ind
 
 Acessibilidade: contraste mínimo AA (WCAG 2.1), navegação completa por teclado na tabela e nos filtros.
 
-Tema claro/escuro: implementado desde o início via variáveis CSS (tokens), não como retrabalho posterior.
+Tema claro/escuro: previsto desde o início via variáveis CSS (tokens), para não virar retrabalho depois.
 
 ### 10. Estratégia de Testes (Quality Assurance)
 
@@ -334,7 +334,7 @@ Meta de cobertura: 80% nos serviços de domínio (`SentimentAnalysisService`, `A
 
 ### 11. DevOps, CI/CD e Infraestrutura como Código
 
-Infraestrutura como código. Toda a infraestrutura (API Gateway, Lambdas, tabela DynamoDB, filas, tópicos, bucket S3, distribuição CloudFront) é declarada em **Terraform**, versionado no mesmo repositório do código. Não há configuração manual feita direto no console da AWS: qualquer mudança passa por um `terraform plan`/`apply` revisado em pull request.
+Infraestrutura como código. Toda a infraestrutura (API Gateway, Lambdas, tabela DynamoDB, filas, tópicos, bucket S3, distribuição CloudFront) é declarada em **Terraform**, versionado no mesmo repositório do código. Não há recurso criado à mão no console da AWS: o CI roda o `terraform plan` e o CD aplica o `terraform apply` a cada merge na `main`. As únicas etapas manuais são o bootstrap do bucket de estado e a criação do usuário de teste no Cognito, descritas em `docs/DEPLOY.md`.
 
 Docker: as quatro funções Lambda são empacotadas em **uma imagem de contêiner** (`Dockerfile` na raiz), publicada no **Amazon ECR** a cada merge na `main` (detalhes na seção 16).
 
@@ -363,9 +363,9 @@ Fase 1, MVP acadêmico. Estimativa construída na AWS Pricing Calculator (regiã
 | --- | --- | --- |
 | AWS Lambda | \~10 mil execuções/mês | US$ 0,00 (dentro do 1 milhão de requisições grátis por mês, permanente) |
 | Amazon API Gateway | \~10 mil requisições/mês | US$ 0,04 (US$ 3,50 por milhão na REST API; sem faixa gratuita permanente, coberto pelos créditos da conta nova) |
-| Amazon DynamoDB (sob demanda) | volume do MVP (leituras/escritas e poucos MB de dados) | US$ 0,00 – 0,05 |
+| Amazon DynamoDB (sob demanda) | volume do MVP (leituras/escritas e poucos MB de dados) | US$ 0,00 a 0,05 |
 | Amazon Cognito | poucos gestores cadastrados | US$ 0,00 (dentro do free tier de usuários ativos mensais) |
-| Amazon S3 + CloudFront | build estático do dashboard e do widget | US$ 0,00 (hoje no GitHub Pages; S3/CloudFront ficam centavos no volume do MVP) |
+| Amazon S3 + CloudFront | widget e página de demonstração | US$ 0,00 (hoje no GitHub Pages; S3/CloudFront ficam centavos no volume do MVP) |
 | Amazon SQS + SNS | volume do MVP | US$ 0,00 (dentro de 1 milhão de mensagens grátis por mês, permanente) |
 
 Observação. A Google não publica mais uma tabela fixa de RPM/RPD para o free tier da Gemini API na documentação, o valor exato aparece apenas dentro do Google AI Studio, vinculado à conta usada. Confirmar esse número lá antes de codificar contando com uma capacidade específica.
@@ -416,7 +416,7 @@ Mesmo na fase de crescimento o custo fica perto de US$ 16 por mês, e o WAF sozi
 | 4. DevOps | pipeline com build, lint/testes e deploy | feito | seção 11, `.github/workflows/` |
 | 5. FinOps | calculadora oficial, cotas gratuitas e orçamento com alerta | feito | seções 12 e 17 |
 | 6. Repositório | README, rotas e instruções de execução | feito | seções 8, 14 e 18 |
-| 6. Repositório | branches, PRs, Issues/Kanban e commits de todos | em andamento | aba Issues/Projects do GitHub |
+| 6. Repositório | branches, PRs, Issues/Kanban e commits de todos | parcial | PR #1, issues #1 a #8 e [quadro Kanban](https://github.com/users/Santaanadev/projects/5); commits de Ian e Matheus |
 | 7. Diferencial | tema + urgência + alertas, além do sentimento | feito | seções 1 e 7 |
 
 **Ainda pendente:** interface do dashboard (hoje o gestor consulta pela API/Postman), rotas de administração e LGPD, WAF ativo e domínio próprio. Estão listados em `docs/RASTREABILIDADE.md`.
@@ -473,7 +473,7 @@ Rastreabilidade: `docs/RASTREABILIDADE.md` liga cada requisito do enunciado e ca
 | Ajuste | Motivo |
 | --- | --- |
 | API Gateway **REST API** (antes "HTTP API") | usage plans, API keys e validação de requisição só existem na REST API |
-| Urgência de **0 a 10** em todo o documento (antes havia 0–100 no dicionário) | alinhado ao Design System e ao esquema validado no código |
+| Urgência de **0 a 10** em todo o documento (antes havia 0 a 100 no dicionário) | alinhado ao Design System e ao esquema validado no código |
 | Custo da Fase 2 recalculado: **US$ 16,20/mês** (antes US$ 10,74) | REST API, Secrets Manager, Route 53 e ECR. Estimativa refeita na AWS Pricing Calculator (link na seção 12) |
 | Rotas de administração marcadas como *planejadas* | não implementadas nesta entrega |
 
@@ -529,7 +529,7 @@ DNS e HTTPS (Route 53 + ACM). Com a variável `dominio` preenchida, o Terraform 
 
 | Endereço | Aponta para | Certificado |
 | --- | --- | --- |
-| `<dominio>` | CloudFront (dashboard e widget) | ACM em us-east-1, validado por DNS |
+| `<dominio>` | CloudFront (widget e página de demonstração) | ACM em us-east-1, validado por DNS |
 | `api.<dominio>` | API Gateway, domínio customizado regional | ACM na região da API, validado por DNS |
 
 Sem a variável nada disso é criado e o sistema segue acessível pelos endereços padrão da AWS. Depois que a zona é criada, é preciso apontar o domínio para os servidores de nomes da saída `dominio_nameservers`. Até lá a validação dos certificados fica pendente. O CloudFront só aceita HTTPS (com redirecionamento) e TLS 1.2 ou superior.
@@ -627,6 +627,6 @@ Evidências de funcionamento:
 | Pipeline CD (deploy) com execução verde; o CI roda em cada pull request | ![Actions](docs/evidencias/01-actions.jpg) |
 | Imagem publicada no ECR | ![ECR](docs/evidencias/03-ecr.jpg) |
 | Coleção Postman executada (17 de 17 testes passando) | ![Postman](docs/evidencias/07-postman.jpg) |
-| Dashboard/widget no ar (URL do CloudFront ou domínio) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://santaanadev.github.io/freedbly-repo/ |
+| Widget no ar (GitHub Pages) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://santaanadev.github.io/freedbly-repo/ |
 | Feedback classificado no DynamoDB | ![DynamoDB](docs/evidencias/04-dynamodb.jpg) |
 | Alarmes e orçamento no console | ![Alarmes](docs/evidencias/05-alarmes.jpg) ![Orçamento](docs/evidencias/06-orcamento.jpg) |

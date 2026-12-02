@@ -18,7 +18,7 @@ do diagrama (`docs/diagrams/Feedbly_Diagramas_Arquitetura.drawio`) que o represe
 | Diferencial | Código | Teste | Terraform | Diagrama |
 | --- | --- | --- | --- | --- |
 | Multi-tenant real (isolamento por empresa) | `src/lib/auth.ts` (tenant vem da API Key ou do claim do JWT, nunca do cliente); chave `EMPRESA#<id>` em `src/lib/keys.ts` | `tests/ingest.test.ts` (rejeita `empresaId` no corpo; 403 sem vínculo), `tests/read.test.ts` (ignora `empresaId` da query string) | `cognito.tf` (`custom:empresaId` imutável, cliente sem permissão de escrita), `dynamodb.tf` (mapeamento APIKEY#) | 3 |
-| Tema e score de urgência (0–10), além do sentimento | `INSTRUCAO_DO_SISTEMA` e `responseSchema` em `sentiment.ts` | `tests/sentiment.test.ts`; `tests/ia/dataset.json` + `scripts/eval-ia.ts` (acurácia do prompt) |: | 2 |
+| Tema e score de urgência (0 a 10), além do sentimento | `INSTRUCAO_DO_SISTEMA` e `responseSchema` em `sentiment.ts` | `tests/sentiment.test.ts`; `tests/ia/dataset.json` + `scripts/eval-ia.ts` (acurácia do prompt) |: | 2 |
 | Motor de alertas em tempo real | `src/lib/alert.ts`, `src/handlers/classify.ts` (publica no SNS), `src/handlers/notify.ts` (Slack) | `tests/alert-metrics.test.ts`, `tests/classify.test.ts`, `tests/notify.test.ts` | `sns.tf`, `secrets.tf` | 1 e 2 |
 | Empacotamento em contêiner e registry (Parte 2) | `Dockerfile`, `.dockerignore` | etapa `docker` do `ci.yml` (build e conferência dos handlers) | `lambda.tf` (`package_type = "Image"`), `infra/bootstrap/main.tf` (ECR) | 1 e 4 |
 | Domínio próprio, DNS e HTTPS (Parte 2) | n/a | n/a | `dns.tf` (Route 53, ACM, domínio da API), `frontend.tf` (alias no CloudFront) | 1 |

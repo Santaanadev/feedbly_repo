@@ -75,9 +75,12 @@ CLIENT=$(terraform output -raw cognito_client_id)
 aws cognito-idp admin-create-user --user-pool-id $POOL --username gestor@exemplo.com \
   --user-attributes Name=email,Value=gestor@exemplo.com Name=email_verified,Value=true Name=custom:empresaId,Value=demo \
   --message-action SUPPRESS
-aws cognito-idp admin-set-user-password --user-pool-id $POOL --username gestor@exemplo.com --password 'SenhaForte123' --permanent
+# o pool usa o e-mail como login, então o "username" interno é um ID
+USUARIO=$(aws cognito-idp list-users --user-pool-id $POOL --filter 'email = "gestor@exemplo.com"' --query 'Users[0].Username' --output text)
+read -s -p "Senha do gestor: " SENHA; echo
+aws cognito-idp admin-set-user-password --user-pool-id $POOL --username $USUARIO --password "$SENHA" --permanent
 aws cognito-idp initiate-auth --client-id $CLIENT --auth-flow USER_PASSWORD_AUTH \
-  --auth-parameters USERNAME=gestor@exemplo.com,PASSWORD='SenhaForte123' --query 'AuthenticationResult.IdToken' --output text
+  --auth-parameters "USERNAME=gestor@exemplo.com,PASSWORD=$SENHA" --query 'AuthenticationResult.IdToken' --output text
 ```
 
 Use o **ID token** (ele carrega `custom:empresaId`) na variável `idToken` do Postman. A chave de sandbox:
