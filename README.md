@@ -164,7 +164,7 @@ flowchart LR
 
 Perímetro e rede. Não há VPC própria: todos os componentes são serviços gerenciados acessados via API Gateway, que já opera dentro da rede da AWS. Hoje o widget é entregue pelo GitHub Pages (HTTPS do próprio GitHub) e a API pelo endpoint HTTPS padrão do API Gateway; com a conta liberada, o CloudFront (TLS 1.2+ com certificado do ACM) assume o site. O AWS WAF pode ser anexado ao API Gateway para filtrar padrões de abuso antes que a requisição chegue à Lambda, a ser ativado quando o produto sair do ambiente acadêmico controlado.
 
-Ponto de atenção. Diferente de planos gratuitos de hospedagem com restrição de uso comercial, o Free Tier da AWS não impõe esse tipo de limitação, Lambda, DynamoDB sob demanda e API Gateway têm faixas gratuitas pensadas para produção, não apenas para testes. O único serviço com custo desde a primeira requisição é o AWS WAF (ver seção 12); por isso ele é tratado como opcional na fase de MVP.
+Ponto de atenção. Diferente de planos gratuitos de hospedagem com restrição de uso comercial, o Free Tier da AWS não impõe esse tipo de limitação: Lambda, DynamoDB, SQS e SNS têm faixas sempre gratuitas pensadas para produção, não apenas para testes. API Gateway, Secrets Manager e ECR cobram por uso (centavos no volume do MVP, cobertos pelos créditos da conta nova, ver seção 17). O AWS WAF tem o maior custo fixo (seção 12), por isso fica como opcional na fase de MVP.
 
 ### 4. Planejamento de Segurança Cloud e Gestão de Acessos
 
