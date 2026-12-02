@@ -2,6 +2,10 @@ name: CI
 
 on:
   pull_request:
+  # Também roda em push nas branches de trabalho (a main é coberta pelo CD) e pode ser disparado à mão.
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
