@@ -64,6 +64,8 @@ jobs:
 
       - name: Publicar o widget no S3
         run: |
+          # mesma troca feita no workflow do GitHub Pages: a página sai com a URL e a chave pública reais
+          sed -i "s|https://SEU-API-ID.execute-api.us-east-2.amazonaws.com/prod|${API_URL}|; s|SUA-CHAVE-PUBLICA|${{ vars.API_KEY_PUBLICA }}|" frontend/index.html
           aws s3 sync frontend "s3://${SITE_BUCKET}" --delete
           DIST_ID=$(aws cloudfront list-distributions \
             --query "DistributionList.Items[?Origins.Items[0].DomainName=='${SITE_BUCKET}.s3.us-east-2.amazonaws.com'].Id | [0]" \
