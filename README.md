@@ -628,6 +628,6 @@ Evidências de funcionamento:
 | Imagem publicada no ECR | ![ECR](docs/evidencias/03-ecr.jpg) |
 | Coleção Postman executada (17 de 17 testes passando) | ![Postman](docs/evidencias/07-postman.jpg) |
 | Widget no ar (CloudFront) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://d36a5axprf79nh.cloudfront.net/ (espelho: https://santaanadev.github.io/freedbly-repo/) |
-| Painel do gestor (CloudFront) | https://d36a5axprf79nh.cloudfront.net/gestor.html (login com o usuário gestor do Cognito) |
+| Painel do gestor (CloudFront) | ![Painel do gestor](docs/evidencias/08-painel-gestor.jpg) - https://d36a5axprf79nh.cloudfront.net/gestor.html (login com o usuário gestor do Cognito) |
 | Feedback classificado no DynamoDB | ![DynamoDB](docs/evidencias/04-dynamodb.jpg) |
 | Alarmes e orçamento no console | ![Alarmes](docs/evidencias/05-alarmes.jpg) ![Orçamento](docs/evidencias/06-orcamento.jpg) |
