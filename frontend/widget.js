@@ -29,9 +29,11 @@
     ".fbw .fbw-cont{font-size:12px;color:#9ca3af}" +
     ".fbw button[type=submit]{padding:10px 20px;background:#4f46e5;color:#fff;border:0;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}" +
     ".fbw button[type=submit]:disabled{opacity:.6;cursor:wait}" +
-    ".fbw .fbw-msg{margin:12px 0 0;font-size:14px;min-height:20px}" +
-    ".fbw .fbw-msg.ok{color:#15803d}" +
-    ".fbw .fbw-msg.erro{color:#b91c1c}" +
+    // A mensagem ocupa a largura toda do card: borda direita alinhada com a caixa de texto e o botão.
+    ".fbw .fbw-msg{margin:12px 0 0;font-size:16px;font-weight:600;text-align:left;box-sizing:border-box;width:100%}" +
+    ".fbw .fbw-msg:empty{display:none}" +
+    ".fbw .fbw-msg.ok{color:#166534;background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:12px 14px}" +
+    ".fbw .fbw-msg.erro{color:#991b1b;background:#fee2e2;border:1px solid #fca5a5;border-radius:10px;padding:12px 14px}" +
     ".fbw .fbw-marca{margin:16px 0 0;font-size:12px;color:#9ca3af;text-align:right}";
   var estilo = document.createElement("style");
   estilo.textContent = css;
