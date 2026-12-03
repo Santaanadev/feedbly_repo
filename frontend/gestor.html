@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Feedbly · Painel do gestor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Tokens do Design System (README, seção 9) */
+    :root {
+      --primaria:#4F46E5; --primaria-2:#6366F1; --primaria-suave:#EEF2FF;
+      --positivo:#16A34A; --positivo-suave:#DCFCE7;
+      --neutro:#CA8A04;   --neutro-suave:#FEF3C7;
+      --negativo:#DC2626; --negativo-suave:#FEE2E2;
+      --tinta:#0F0F14; --texto:#111827; --suave:#6B7280; --apagado:#9CA3AF;
+      --borda:#ECECF1; --fundo:#E9EAEF; --moldura:#F5F5F8; --card:#FFFFFF; --cinza:#F3F4F6;
+      --sombra:0 1px 2px rgba(16,24,40,.04), 0 8px 24px -12px rgba(16,24,40,.10);
+    }
+    * { box-sizing:border-box; }
+    html, body { margin:0; }
+    html { overflow-x:hidden; }
+    body { font-family:Inter,system-ui,-apple-system,sans-serif; color:var(--texto); background:var(--fundo); font-size:14px; -webkit-font-smoothing:antialiased; }
+    button, input, select { font:inherit; color:inherit; }
+    [hidden] { display:none !important; }
+    svg.i { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+    :focus-visible { outline:3px solid color-mix(in srgb, var(--primaria) 40%, transparent); outline-offset:2px; }
+
+    .pilula { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 16px; border-radius:999px; border:1px solid var(--borda); background:var(--card); cursor:pointer; font-weight:500; white-space:nowrap; }
+    .pilula:hover { background:var(--cinza); }
+    .pilula.escura { background:var(--tinta); color:#fff; border-color:var(--tinta); }
+    .pilula.escura:hover { background:#26262E; }
+    .redondo { width:40px; height:40px; padding:0; justify-content:center; }
+    .pilula:disabled { opacity:.6; cursor:wait; }
+
+    /* ================= JANELA DE ACESSO ================= */
+    .fundo-acesso { position:fixed; inset:0; z-index:30; display:grid; place-items:center; padding:20px; background:rgba(233,234,239,.55); backdrop-filter:blur(8px); }
+    .acesso { width:100%; max-width:400px; background:var(--card); border-radius:28px; padding:32px; box-shadow:0 30px 70px -20px rgba(15,15,20,.35); animation:entra .22s ease-out; }
+    .acesso h1 { font-size:22px; letter-spacing:-.02em; margin:22px 0 6px; }
+    .acesso > p { color:var(--suave); margin:0 0 8px; line-height:1.5; }
+    .marca { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; letter-spacing:-.01em; }
+    .marca .logo { width:36px; height:36px; border-radius:11px; background:var(--primaria); color:#fff; display:grid; place-items:center; font-weight:800; }
+    label { display:block; font-size:13px; font-weight:500; margin:16px 0 8px; }
+    .campo-in { width:100%; height:46px; border:1px solid var(--borda); background:var(--cinza); border-radius:14px; padding:0 14px; transition:border-color .15s, background .15s; }
+    .campo-in:focus { outline:none; border-color:var(--primaria); background:var(--card); }
+    .btn-entrar { width:100%; height:48px; margin-top:24px; border:0; border-radius:14px; background:var(--tinta); color:#fff; font-weight:600; font-size:15px; cursor:pointer; }
+    .btn-entrar:hover { background:#26262E; }
+    .btn-entrar:disabled { opacity:.6; cursor:wait; }
+    .erro { color:#991B1B; background:var(--negativo-suave); border-radius:12px; padding:10px 14px; font-size:13px; margin-top:14px; }
+    details { margin-top:20px; color:var(--suave); font-size:12px; }
+    details summary { cursor:pointer; }
+    .dica { color:var(--suave); font-size:12px; margin:8px 0 0; }
+
+    /* ================= PAINEL ================= */
+    .moldura { max-width:1320px; margin:24px auto; background:var(--moldura); border-radius:32px; padding:20px 24px 28px; box-shadow:0 30px 60px -40px rgba(15,15,20,.3); }
+    .topo { display:flex; align-items:center; gap:16px; background:var(--card); border-radius:999px; padding:8px 8px 8px 16px; box-shadow:var(--sombra); }
+    .topo .marca { font-size:17px; }
+    .topo .marca .logo { background:var(--primaria); color:#fff; width:34px; height:34px; }
+    .usuario { display:flex; align-items:center; gap:10px; padding:4px 6px 4px 4px; border-radius:999px; border:1px solid var(--borda); }
+    .avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg, #A5B4FC, #4F46E5); color:#fff; display:grid; place-items:center; font-weight:700; font-size:13px; }
+    .usuario b { display:block; font-size:13px; }
+    .usuario small { color:var(--suave); font-size:12px; }
+    .acoes-topo { display:flex; align-items:center; gap:8px; margin-left:auto; }
+
+    .saudacao { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:28px 4px 20px; }
+    .saudacao h1 { font-size:32px; font-weight:600; letter-spacing:-.03em; margin:0 0 6px; }
+    .saudacao p { color:var(--suave); margin:0; }
+    .saudacao .acoes { display:flex; gap:8px; align-items:center; }
+    .ao-vivo { display:inline-flex; align-items:center; gap:8px; color:var(--suave); font-size:13px; margin-right:6px; }
+    .ao-vivo i { width:8px; height:8px; border-radius:50%; background:var(--positivo); box-shadow:0 0 0 4px var(--positivo-suave); animation:pulsa 2s infinite; }
+    @keyframes pulsa { 50% { box-shadow:0 0 0 7px transparent; } }
+
+    .card { background:var(--card); border-radius:24px; padding:22px; box-shadow:var(--sombra); min-width:0; }
+
+    .card-cab { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+    .card-cab h2 { font-size:18px; font-weight:600; letter-spacing:-.01em; margin:0; }
+    .card-cab .sub { color:var(--suave); font-size:13px; margin-top:4px; }
+
+
+
+
+    .atencao { display:grid; gap:10px; }
+    .alerta { display:grid; grid-template-columns:40px 1fr auto; gap:12px; align-items:center; padding:12px; border-radius:18px; background:var(--cinza); cursor:pointer; }
+    .alerta:hover { background:#ECECF3; }
+    .alerta .ic { width:40px; height:40px; border-radius:50%; background:var(--card); color:var(--negativo); display:grid; place-items:center; box-shadow:var(--sombra); }
+    .alerta .txt { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:500; }
+    .alerta small { color:var(--suave); font-size:12px; }
+    .nota-urg { font-weight:700; color:var(--negativo); background:var(--card); border-radius:999px; padding:6px 10px; font-size:12px; }
+    .vazio { color:var(--suave); font-size:13px; padding:14px; text-align:center; background:var(--cinza); border-radius:16px; }
+
+    /* tabela */
+    .tabela-card { margin-top:16px; }
+    .contador-alerta { font-weight:600; font-size:13px; color:#B91C1C; background:var(--negativo-suave); border-radius:999px; padding:6px 12px; }
+    .contador-alerta.zero { color:#15803D; background:var(--positivo-suave); }
+    .tema-tag { display:inline-block; text-transform:capitalize; background:var(--cinza); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:500; white-space:nowrap; }
+    .ferramentas { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .sel { position:relative; }
+    .sel select { appearance:none; -webkit-appearance:none; height:40px; border-radius:999px; border:1px solid var(--borda); background:var(--card); padding:0 36px 0 16px; cursor:pointer; font-weight:500; }
+    .sel svg { position:absolute; right:12px; top:50%; transform:translateY(-50%); pointer-events:none; width:16px; height:16px; color:var(--suave); }
+    table { width:100%; border-collapse:separate; border-spacing:0; }
+    thead th { text-align:left; font-weight:500; color:var(--suave); font-size:13px; background:var(--cinza); padding:12px 14px; white-space:nowrap; }
+    thead th:first-child { border-radius:14px 0 0 14px; }
+    thead th:last-child { border-radius:0 14px 14px 0; }
+    tbody td { padding:14px; border-bottom:1px solid var(--borda); vertical-align:middle; }
+    tbody tr { cursor:pointer; transition:background .12s; }
+    tbody tr:hover td { background:#FAFAFC; }
+    tbody tr:last-child td { border-bottom:0; }
+    .col-texto { width:44%; }
+    .fb { display:flex; gap:12px; align-items:center; min-width:0; }
+    .fb .ic { width:38px; height:38px; flex:none; border-radius:12px; display:grid; place-items:center; font-weight:700; font-size:13px; text-transform:uppercase; }
+    .fb .linhas { min-width:0; }
+    .fb .t { font-weight:500; overflow:hidden; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; }
+    .fb small { color:var(--suave); font-size:12px; }
+    .status { display:inline-flex; align-items:center; gap:7px; font-weight:500; white-space:nowrap; }
+    .status::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+    .s-positivo { color:var(--positivo); } .s-neutro { color:var(--neutro); } .s-negativo { color:var(--negativo); }
+    .s-pendente { color:var(--apagado); } .s-pendente::before { animation:pisca 1.2s infinite; }
+    @keyframes pisca { 50% { opacity:.25; } }
+    .urg { display:flex; align-items:center; gap:10px; min-width:110px; }
+    .urg b { width:18px; text-align:right; }
+    .urg .trilho { flex:1; height:6px; background:var(--cinza); border-radius:999px; overflow:hidden; }
+    .urg .trilho span { display:block; height:100%; border-radius:999px; }
+    .estrelas { color:#F59E0B; letter-spacing:1px; white-space:nowrap; }
+    .estrelas .off { color:#E5E7EB; }
+    .data { color:var(--suave); white-space:nowrap; font-size:13px; }
+    .ver { width:32px; height:32px; border-radius:50%; border:1px solid var(--borda); background:var(--card); display:grid; place-items:center; color:var(--suave); }
+    .rodape-tabela { display:flex; align-items:center; justify-content:space-between; margin-top:16px; color:var(--suave); font-size:13px; }
+    .vazio-tabela { text-align:center; color:var(--suave); padding:36px 0 !important; cursor:default; }
+    .faixa-erro { margin:0 4px 16px; }
+
+    /* gaveta */
+    .fundo-modal { position:fixed; inset:0; background:rgba(15,15,20,.35); backdrop-filter:blur(2px); z-index:20; display:flex; justify-content:flex-end; padding:12px; }
+    .gaveta { width:min(480px, 100%); height:100%; background:var(--card); border-radius:28px; padding:28px; overflow:auto; animation:entra .22s ease-out; box-shadow:0 30px 60px -20px rgba(15,15,20,.4); }
+    @keyframes entra { from { transform:translateX(24px); opacity:0; } }
+    .gaveta-cab { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    .gaveta h3 { margin:0 0 6px; font-size:20px; letter-spacing:-.02em; }
+    .gaveta .meta { color:var(--suave); font-size:12px; }
+    .citacao { margin:20px 0; padding:18px; background:var(--cinza); border-radius:18px; line-height:1.65; white-space:pre-wrap; word-break:break-word; position:relative; }
+    .campos { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .campo { border:1px solid var(--borda); border-radius:16px; padding:14px; }
+    .campo .rot { color:var(--suave); font-size:12px; margin-bottom:8px; }
+    .campo .v { font-weight:600; overflow-wrap:anywhere; }
+    .cap { text-transform:capitalize; }
+
+    @media (max-width:760px) {
+      .moldura { margin:0; border-radius:0; padding:12px; }
+      .usuario, .ao-vivo { display:none; }
+      .acoes-topo { margin-left:auto; }
+      .saudacao { flex-direction:column; align-items:flex-start; }
+      .saudacao h1 { font-size:26px; }
+      thead { display:none; }
+      table, tbody, tr, td { display:block; }
+      tbody tr { border:1px solid var(--borda); border-radius:18px; margin-bottom:10px; padding:6px 4px; }
+      tbody td { border:0; padding:6px 10px; }
+      .col-acao { display:none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Ícones (traço estilo "lucide") -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-sorriso" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="i-triste" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><path d="M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-atualizar" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-sair" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-baixo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-sobe" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-desce" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+</svg>
+
+<!-- ================= JANELA DE ACESSO (só na 1ª vez) ================= -->
+<div class="fundo-acesso" id="tela-login" hidden>
+  <form class="acesso" id="form-login" novalidate>
+    <div class="marca"><div class="logo">F</div>Feedbly</div>
+    <h1>Conectar ao painel</h1>
+    <p>Informe o login do gestor uma vez. Este navegador lembra o acesso por 30 dias.</p>
+
+    <div id="passo-senha">
+      <label for="email">E-mail</label>
+      <input class="campo-in" id="email" type="email" autocomplete="username" placeholder="voce@empresa.com" required>
+      <label for="senha">Senha</label>
+      <input class="campo-in" id="senha" type="password" autocomplete="current-password" placeholder="••••••••••" required>
+    </div>
+
+    <div id="passo-nova-senha" hidden>
+      <label for="nova-senha">Defina uma nova senha</label>
+      <input class="campo-in" id="nova-senha" type="password" autocomplete="new-password" minlength="10">
+      <p class="dica">Mínimo de 10 caracteres, com maiúscula, minúscula e número.</p>
+    </div>
+
+    <button class="btn-entrar" id="btn-entrar" type="submit">Conectar</button>
+    <div class="erro" id="erro-login" role="alert" hidden></div>
+
+    <details id="config" hidden>
+      <summary>Configuração da conexão</summary>
+      <label for="cfg-api">URL da API</label>
+      <input class="campo-in" id="cfg-api" placeholder="https://xxxx.execute-api.us-east-2.amazonaws.com/prod">
+      <label for="cfg-client">Client ID do Cognito</label>
+      <input class="campo-in" id="cfg-client" placeholder="terraform output -raw cognito_client_id">
+    </details>
+  </form>
+</div>
+
+<!-- ================= PAINEL ================= -->
+<section id="tela-painel">
+  <div class="moldura">
+    <header class="topo">
+      <div class="marca"><div class="logo">F</div>Feedbly</div>
+      <div class="acoes-topo">
+        <div class="usuario">
+          <div class="avatar" id="avatar">G</div>
+          <div><b id="nome-usuario">Gestor</b><small id="nome-empresa"></small></div>
+        </div>
+        <button class="pilula redondo" id="btn-sair" type="button" title="Sair" aria-label="Sair"><svg class="i"><use href="#i-sair"/></svg></button>
+      </div>
+    </header>
+
+    <div class="saudacao" id="visao">
+      <div>
+        <h1 id="ola">Olá!</h1>
+        <p>Feedbacks recebidos pelo widget, classificados pela IA em sentimento, tema e urgência.</p>
+      </div>
+      <div class="acoes">
+        <span class="ao-vivo"><i></i><span id="atualizado">Conectando…</span></span>
+        <button class="pilula escura" id="btn-atualizar" type="button"><svg class="i"><use href="#i-atualizar"/></svg>Atualizar</button>
+      </div>
+    </div>
+
+    <div class="erro faixa-erro" id="erro-painel" role="alert" hidden></div>
+
+    <section class="card" id="sec-atencao" style="margin-top:0">
+      <div class="card-cab">
+        <div><h2>Alertas</h2><div class="sub">Feedbacks com urgência a partir de <span id="limiar"></span>, o mesmo limite que dispara o alerta no Slack</div></div>
+        <span class="contador-alerta" id="qtd-alertas"></span>
+      </div>
+      <div class="atencao" id="urgentes"></div>
+    </section>
+
+    <section class="card tabela-card" id="sec-feedbacks">
+      <div class="card-cab">
+        <div><h2>Feedbacks</h2><div class="sub" id="contagem"></div></div>
+        <div class="ferramentas">
+          <div class="sel"><select id="f-sent" aria-label="Filtrar por sentimento">
+            <option value="">Todos os sentimentos</option><option value="positivo">Positivo</option><option value="neutro">Neutro</option><option value="negativo">Negativo</option>
+          </select><svg class="i"><use href="#i-baixo"/></svg></div>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th class="col-texto">Feedback</th><th>Sentimento</th><th>Tema</th><th>Urgência</th><th>Recebido em</th><th class="col-acao"></th></tr></thead>
+        <tbody id="lista"></tbody>
+      </table>
+      <div class="rodape-tabela">
+        <span id="contagem-rodape"></span>
+        <button class="pilula" id="btn-mais" type="button" hidden>Carregar mais</button>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- ================= DETALHE ================= -->
+<div class="fundo-modal" id="modal" hidden>
+  <aside class="gaveta" role="dialog" aria-modal="true" aria-labelledby="det-titulo">
+    <div class="gaveta-cab">
+      <div><h3 id="det-titulo">Detalhe do feedback</h3><div class="meta" id="det-data"></div></div>
+      <button class="pilula redondo" id="btn-fechar" type="button" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="citacao" id="det-texto"></div>
+    <div class="campos" id="det-campos"></div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------- Configuração ----------------
+  // Não são segredos: a URL da API é pública e o Client ID é de um app client do Cognito sem secret,
+  // feito para uso no navegador (terraform output -raw api_url / cognito_client_id).
+  // Quem protege os dados é o login do gestor: sem e-mail e senha válidos, a API responde 401.
+  var CONFIG_API = "https://gjyr6fyr16.execute-api.us-east-2.amazonaws.com/prod";
+  var CONFIG_CLIENT = "1es79q1193f4ae73248a0c5k7v";
+  var LIMIAR_ALERTA = 8; // mesmo limiar padrão de urgência do alerta no Slack
+  var POR_PAGINA = 50;
+  var CORES = { positivo: "var(--positivo)", neutro: "var(--neutro)", negativo: "var(--negativo)" };
+
+  function guardado(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function preenchido(v) { return v && v.indexOf("SEU-") === -1; }
+
+  var apiUrl = preenchido(CONFIG_API) ? CONFIG_API : guardado("feedbly.api");
+  var clientId = preenchido(CONFIG_CLIENT) ? CONFIG_CLIENT : guardado("feedbly.client");
+  function regiao() { var m = /execute-api\.([a-z0-9-]+)\.amazonaws\.com/.exec(apiUrl); return m ? m[1] : "us-east-2"; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, texto) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (texto != null) e.textContent = texto; // textContent: texto do cliente nunca vira HTML
+    return e;
+  }
+  function icone(nome) {
+    var ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), u = document.createElementNS(ns, "use");
+    s.setAttribute("class", "i"); u.setAttribute("href", "#i-" + nome); s.appendChild(u); return s;
+  }
+
+  // ---------------- Sessão (tokens do Cognito) ----------------
+  var sessao = null;
+  try { sessao = JSON.parse(localStorage.getItem("feedbly.sessao") || "null"); } catch (e) {}
+  function salvarSessao(s) { sessao = s; try { localStorage.setItem("feedbly.sessao", JSON.stringify(s)); } catch (e) {} }
+  function limparSessao() { sessao = null; try { localStorage.removeItem("feedbly.sessao"); } catch (e) {} }
+
+  function lerJwt(token) {
+    try { var p = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(decodeURIComponent(escape(atob(p)))); }
+    catch (e) { return {}; }
+  }
+
+  function cognito(acao, corpo) {
+    return fetch("https://cognito-idp." + regiao() + ".amazonaws.com/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": "AWSCognitoIdentityProviderService." + acao },
+      body: JSON.stringify(corpo),
+    }).then(function (r) {
+      return r.json().then(function (d) {
+        if (!r.ok) {
+          var tipo = (d.__type || "").split("#").pop();
+          var msg = {
+            NotAuthorizedException: "E-mail ou senha incorretos.",
+            UserNotFoundException: "E-mail ou senha incorretos.",
+            PasswordResetRequiredException: "É preciso redefinir a senha deste usuário.",
+            InvalidPasswordException: "A nova senha não atende à política (10+ caracteres, maiúscula, minúscula e número).",
+            ResourceNotFoundException: "Client ID do Cognito inválido. Confira a configuração da conexão.",
+            TooManyRequestsException: "Muitas tentativas. Aguarde um pouco.",
+          }[tipo];
+          throw new Error(msg || d.message || "Falha no login.");
+        }
+        return d;
+      });
+    });
+  }
+
+  function guardarTokens(res) {
+    var r = res.AuthenticationResult;
+    salvarSessao({ idToken: r.IdToken, refreshToken: r.RefreshToken || (sessao && sessao.refreshToken), expira: Date.now() + (r.ExpiresIn || 3600) * 1000 });
+  }
+
+  function renovar() {
+    if (!sessao || !sessao.refreshToken) return Promise.reject(new Error("Sessão expirada."));
+    return cognito("InitiateAuth", { AuthFlow: "REFRESH_TOKEN_AUTH", ClientId: clientId, AuthParameters: { REFRESH_TOKEN: sessao.refreshToken } }).then(guardarTokens);
+  }
+
+  // ---------------- API ----------------
+  function api(caminho, jaRenovou) {
+    var antes = sessao && sessao.expira - Date.now() < 60000 ? renovar() : Promise.resolve();
+    return antes.then(function () {
+      // O authorizer Cognito do API Gateway (REST) espera o ID token puro, sem o prefixo "Bearer" (README, seção 8).
+      return fetch(apiUrl + caminho, { headers: { Authorization: sessao.idToken } });
+    }).then(function (r) {
+      if (r.status === 401 && !jaRenovou) return renovar().then(function () { return api(caminho, true); });
+      if (r.status === 401) { sair("Sua sessão expirou. Entre novamente."); throw new Error("401"); }
+      return r.json().then(function (d) {
+        if (!r.ok || !d.sucesso) throw new Error((d.erro && d.erro.mensagem) || "Erro " + r.status);
+        return d.dados;
+      });
+    });
+  }
+
+  // ---------------- Login ----------------
+  var desafio = null;
+  $("cfg-api").value = apiUrl;
+  $("cfg-client").value = clientId;
+  if (!preenchido(CONFIG_API) || !preenchido(CONFIG_CLIENT)) { $("config").hidden = false; $("config").open = true; }
+
+  $("form-login").addEventListener("submit", function (e) {
+    e.preventDefault();
+    apiUrl = $("cfg-api").value.trim().replace(/\/+$/, "");
+    clientId = $("cfg-client").value.trim();
+    guardar("feedbly.api", apiUrl); guardar("feedbly.client", clientId);
+    var erroEl = $("erro-login"); erroEl.hidden = true;
+    if (!apiUrl || !clientId) { erroEl.textContent = "Preencha a URL da API e o Client ID em “Configuração da conexão”."; erroEl.hidden = false; return; }
+
+    var email = $("email").value.trim(), btn = $("btn-entrar");
+    btn.disabled = true; btn.textContent = "Entrando…";
+    var passo = desafio
+      ? cognito("RespondToAuthChallenge", { ChallengeName: "NEW_PASSWORD_REQUIRED", ClientId: clientId, Session: desafio, ChallengeResponses: { USERNAME: email, NEW_PASSWORD: $("nova-senha").value } })
+      : cognito("InitiateAuth", { AuthFlow: "USER_PASSWORD_AUTH", ClientId: clientId, AuthParameters: { USERNAME: email, PASSWORD: $("senha").value } });
+
+    passo.then(function (res) {
+      if (res.ChallengeName === "NEW_PASSWORD_REQUIRED") {
+        desafio = res.Session;
+        $("passo-senha").hidden = true; $("passo-nova-senha").hidden = false; $("nova-senha").focus();
+        btn.textContent = "Salvar senha e entrar";
+        return;
+      }
+      if (!res.AuthenticationResult) throw new Error("Desafio de login não suportado: " + (res.ChallengeName || "desconhecido"));
+      guardarTokens(res); desafio = null; $("senha").value = "";
+      abrirPainel();
+    }).catch(function (err) {
+      erroEl.textContent = err.message === "Failed to fetch" ? "Não foi possível conectar. Confira a URL e a internet." : err.message;
+      erroEl.hidden = false;
+    }).then(function () { btn.disabled = false; if (!desafio) btn.textContent = "Conectar"; });
+  });
+
+  function sair(msg) {
+    limparSessao(); clearInterval(timer);
+    $("tela-login").hidden = false;
+    $("passo-senha").hidden = false; $("passo-nova-senha").hidden = true;
+    if (msg) { $("erro-login").textContent = msg; $("erro-login").hidden = false; }
+  }
+  $("btn-sair").addEventListener("click", function () { sair(); });
+  $("btn-sair").title = "Desconectar este navegador";
+
+  // ---------------- Painel ----------------
+  var estado = { itens: [], cursor: null };
+  var timer = null;
+
+  function saudacao() { var h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; }
+
+  function abrirPainel() {
+    var c = lerJwt(sessao.idToken), email = c.email || "gestor";
+    var nome = email.split("@")[0].replace(/[._-]+/g, " ");
+    nome = nome.charAt(0).toUpperCase() + nome.slice(1);
+    $("nome-usuario").textContent = nome;
+    $("nome-empresa").textContent = c["custom:empresaId"] ? "Empresa " + c["custom:empresaId"] : email;
+    $("avatar").textContent = nome.charAt(0).toUpperCase();
+    $("ola").textContent = saudacao() + ", " + nome + "!";
+    $("limiar").textContent = LIMIAR_ALERTA;
+    $("tela-login").hidden = true;
+    carregarTudo();
+    clearInterval(timer);
+    timer = setInterval(carregarTudo, 30000);
+  }
+
+  function mostrarErro(err) {
+    if (err.message === "401") return;
+    $("erro-painel").textContent = "Não foi possível carregar os dados: " + err.message;
+    $("erro-painel").hidden = false;
+  }
+
+  function carregarTudo() {
+    $("erro-painel").hidden = true;
+    var btn = $("btn-atualizar"); btn.disabled = true;
+    return carregarLista(false)
+      .then(function () { $("atualizado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); })
+      .catch(mostrarErro)
+      .then(function () { btn.disabled = false; });
+  }
+  $("btn-atualizar").addEventListener("click", carregarTudo);
+
+  function carregarLista(continuar) {
+    var q = "?limite=" + POR_PAGINA, sent = $("f-sent").value;
+    if (sent) q += "&sentimento=" + encodeURIComponent(sent);
+    if (continuar && estado.cursor) q += "&cursor=" + encodeURIComponent(estado.cursor);
+    return api("/api/v1/feedbacks" + q).then(function (d) {
+      estado.itens = continuar ? estado.itens.concat(d.itens) : d.itens;
+      estado.cursor = d.proximoCursor || null;
+      desenharLista(); desenharUrgentes();
+    });
+  }
+
+  $("f-sent").addEventListener("change", function () { carregarLista(false).catch(mostrarErro); });
+  $("btn-mais").addEventListener("click", function () {
+    var b = this; b.disabled = true;
+    carregarLista(true).catch(mostrarErro).then(function () { b.disabled = false; });
+  });
+
+  function dataBr(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "") + ", " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  }
+  function nomeSent(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Aguardando IA"; }
+  function status(item) { return el("span", "status s-" + (item.sentimento || "pendente"), nomeSent(item.sentimento)); }
+  function corUrg(u) { return u >= LIMIAR_ALERTA ? "var(--negativo)" : u >= 5 ? "var(--neutro)" : "var(--positivo)"; }
+
+  function urgencia(item) {
+    var box = el("div", "urg");
+    if (typeof item.urgencia !== "number") { box.appendChild(el("span", "data", "–")); return box; }
+    box.appendChild(el("b", null, item.urgencia));
+    var tr = el("div", "trilho"), sp = el("span"); sp.style.width = item.urgencia * 10 + "%"; sp.style.background = corUrg(item.urgencia);
+    tr.appendChild(sp); box.appendChild(tr); box.title = "Urgência " + item.urgencia + " de 10";
+    return box;
+  }
+
+  function estrelas(n) {
+    if (!n) return el("span", "data", "sem nota");
+    var s = el("span", "estrelas"); s.title = n + " de 5";
+    for (var i = 1; i <= 5; i++) s.appendChild(el("span", i <= n ? null : "off", "★"));
+    return s;
+  }
+
+  function iconeTema(item) {
+    var cores = { positivo: ["var(--positivo-suave)", "#15803D"], neutro: ["var(--neutro-suave)", "#92400E"], negativo: ["var(--negativo-suave)", "#B91C1C"] };
+    var c = cores[item.sentimento] || ["var(--cinza)", "var(--suave)"];
+    var d = el("div", "ic", (item.tema || "…").slice(0, 2)); d.style.background = c[0]; d.style.color = c[1];
+    return d;
+  }
+
+  function td(conteudo, cls) { var c = el("td", cls); if (conteudo instanceof Node) c.appendChild(conteudo); else c.textContent = conteudo; return c; }
+
+  function desenharLista() {
+    var itens = estado.itens;
+
+    var corpo = $("lista"); corpo.textContent = "";
+    $("contagem").textContent = itens.length + " feedback" + (itens.length === 1 ? "" : "s") + " exibido" + (itens.length === 1 ? "" : "s");
+    $("contagem-rodape").textContent = estado.cursor ? "Há mais feedbacks para carregar" : itens.length ? "Fim da lista" : "";
+    if (!itens.length) {
+      var tr = el("tr"), c = el("td", "vazio-tabela", "Nenhum feedback encontrado com esses filtros."); c.colSpan = 6; tr.appendChild(c); corpo.appendChild(tr);
+    }
+    itens.forEach(function (i) {
+      var tr = el("tr"); tr.tabIndex = 0;
+      var fb = el("div", "fb"); fb.appendChild(iconeTema(i));
+      var linhas = el("div", "linhas"); linhas.appendChild(el("div", "t", i.conteudo));
+      if (!i.sentimento) linhas.appendChild(el("small", null, "a IA ainda está classificando…"));
+      fb.appendChild(linhas);
+      tr.appendChild(td(fb, "col-texto"));
+      tr.appendChild(td(status(i)));
+      tr.appendChild(td(i.tema ? el("span", "tema-tag", i.tema) : el("span", "data", "–")));
+      tr.appendChild(td(urgencia(i)));
+      tr.appendChild(td(dataBr(i.criadoEm), "data"));
+      var ver = el("span", "ver"); ver.appendChild(icone("seta")); tr.appendChild(td(ver, "col-acao"));
+      tr.addEventListener("click", function () { abrirDetalhe(i.id); });
+      tr.addEventListener("keydown", function (e) { if (e.key === "Enter") abrirDetalhe(i.id); });
+      corpo.appendChild(tr);
+    });
+    $("btn-mais").hidden = !estado.cursor;
+  }
+
+  function desenharUrgentes() {
+    var box = $("urgentes"); box.textContent = "";
+    var urg = estado.itens.filter(function (i) { return i.urgencia >= LIMIAR_ALERTA; }).sort(function (a, b) { return b.urgencia - a.urgencia; });
+    var qtd = $("qtd-alertas");
+    qtd.textContent = urg.length ? urg.length + (urg.length === 1 ? " alerta" : " alertas") : "Nenhum alerta";
+    qtd.className = "contador-alerta" + (urg.length ? "" : " zero");
+    if (!urg.length) { box.appendChild(el("div", "vazio", "Nenhum feedback urgente no momento.")); return; }
+    urg.forEach(function (i) {
+      var a = el("div", "alerta"); a.tabIndex = 0;
+      var ic = el("div", "ic"); ic.appendChild(icone("alerta")); a.appendChild(ic);
+      var meio = el("div"); meio.style.minWidth = "0";
+      meio.appendChild(el("div", "txt", i.conteudo));
+      meio.appendChild(el("small", null, (i.tema ? i.tema.charAt(0).toUpperCase() + i.tema.slice(1) + " · " : "") + dataBr(i.criadoEm)));
+      a.appendChild(meio);
+      a.appendChild(el("span", "nota-urg", i.urgencia + "/10"));
+      a.addEventListener("click", function () { abrirDetalhe(i.id); });
+      a.addEventListener("keydown", function (e) { if (e.key === "Enter") abrirDetalhe(i.id); });
+      box.appendChild(a);
+    });
+  }
+
+  // ---------------- Detalhe ----------------
+  function campo(rot, valor) {
+    var c = el("div", "campo"); c.appendChild(el("div", "rot", rot));
+    var v = el("div", "v"); if (valor instanceof Node) v.appendChild(valor); else v.textContent = valor == null ? "–" : valor;
+    c.appendChild(v); return c;
+  }
+
+  function abrirDetalhe(id) {
+    $("modal").hidden = false;
+    $("det-texto").textContent = "Carregando…"; $("det-campos").textContent = ""; $("det-data").textContent = "";
+    $("btn-fechar").focus();
+    api("/api/v1/feedbacks/" + encodeURIComponent(id)).then(function (i) {
+      $("det-data").textContent = "Recebido em " + dataBr(i.criadoEm) + " · ID " + i.id;
+      $("det-texto").textContent = i.conteudo;
+      var cs = $("det-campos");
+      cs.appendChild(campo("Sentimento", status(i)));
+      cs.appendChild(campo("Urgência", typeof i.urgencia === "number" ? urgencia(i) : null));
+      cs.appendChild(campo("Tema", i.tema ? el("span", "cap", i.tema) : null));
+      cs.appendChild(campo("Nota do cliente", estrelas(i.nota)));
+      cs.appendChild(campo("Status", { novo: "Aguardando IA", processado: "Classificado", alertaEnviado: "Classificado e alerta enviado" }[i.status] || i.status));
+      if (i.email) cs.appendChild(campo("E-mail", i.email));
+    }).catch(function (err) { $("det-texto").textContent = "Erro ao carregar: " + err.message; });
+  }
+  function fecharDetalhe() { $("modal").hidden = true; }
+  $("btn-fechar").addEventListener("click", fecharDetalhe);
+  $("modal").addEventListener("click", function (e) { if (e.target === this) fecharDetalhe(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharDetalhe(); });
+
+  // Abre direto: com acesso lembrado, renova o token e carrega; sem acesso, mostra a janela uma única vez.
+  if (sessao && sessao.refreshToken && apiUrl && clientId) {
+    renovar().then(abrirPainel).catch(function () { sair("O acesso salvo expirou. Conecte novamente."); });
+  } else {
+    $("tela-login").hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
