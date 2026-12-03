@@ -12,7 +12,11 @@
     .marca { font-size: 20px; font-weight: 700; letter-spacing: .5px; }
     .marca span { color: #e0a96d; }
     .menu { display: flex; gap: 24px; font-size: 14px; color: #d8c8b4; }
-    main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 56px; display: grid; grid-template-columns: 1fr 440px; gap: 40px; align-items: start; }
+    main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 56px; display: grid; grid-template-columns: 1fr 440px; gap: 40px; align-items: stretch; }
+    /* O card do widget ocupa a altura toda da coluna: topo junto do selo, base junto do resumo do pedido. */
+    aside { display: flex; }
+    aside .fbw { flex: 1; max-width: none; display: flex; flex-direction: column; }
+    aside .fbw textarea { flex: 1; }
     .selo { display: inline-block; background: #dcfce7; color: #166534; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
     h1 { font-size: 32px; margin: 12px 0 8px; }
     .lead { color: #6b7280; margin: 0 0 28px; line-height: 1.5; }
