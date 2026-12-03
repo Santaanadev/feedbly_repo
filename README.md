@@ -106,7 +106,7 @@ Optamos por uma arquitetura 100% serverless na AWS: **API Gateway + Lambda + Dyn
 - **AWS Secrets Manager + KMS**: guarda a chave da Gemini e o webhook do Slack; as Lambdas leem em tempo de execução.
 - **Amazon ECR**: registry da imagem de contêiner usada pelas quatro Lambdas (seção 16).
 - **Amazon CloudWatch + AWS Budgets**: logs, alarmes (DLQ, erros, 5XX, idade da fila) e orçamento mensal com alerta por e-mail.
-- **GitHub Pages** (no ar hoje) e **Amazon S3 + CloudFront** (no Terraform): hospedagem estática do widget e da página de demonstração. O CloudFront está desligado (`habilitar_cdn = false`) até a conta nova da AWS ser liberada para criar distribuições; enquanto isso o site sai pelo GitHub Pages, também com HTTPS.
+- **Amazon S3 + CloudFront**: hospedagem estática do widget e da página de demonstração, com HTTPS. O bucket é privado e só o CloudFront lê os arquivos (Origin Access Control). A mesma página também é publicada no **GitHub Pages**, como espelho.
 - **Route 53 + ACM** (no Terraform, opcional): DNS e certificados para domínio próprio, criados só quando a variável `dominio` é preenchida (seção 16).
 - **AWS WAF**: proteção na borda do API Gateway contra tráfego abusivo; planejado, fora do MVP por custar desde a primeira requisição (seção 12).
 
@@ -121,8 +121,8 @@ flowchart LR
     Gestor[Gestor<br/>Postman / dashboard]
   end
 
-  Pages[GitHub Pages<br/>widget + demo, HTTPS] --> Usuario
-  CF[S3 + CloudFront<br/>desligado: habilitar_cdn=false] -.-> Usuario
+  CF[S3 + CloudFront<br/>widget + demo, HTTPS] --> Usuario
+  Pages[GitHub Pages<br/>espelho] --> Usuario
 
   subgraph AWS["AWS us-east-2"]
     WAF[AWS WAF<br/>planejado] -.-> APIGW
@@ -162,7 +162,7 @@ flowchart LR
   GH -->|terraform apply| AWS
 ```
 
-Perímetro e rede. Não há VPC própria: todos os componentes são serviços gerenciados acessados via API Gateway, que já opera dentro da rede da AWS. Hoje o widget é entregue pelo GitHub Pages (HTTPS do próprio GitHub) e a API pelo endpoint HTTPS padrão do API Gateway; com a conta liberada, o CloudFront (TLS 1.2+ com certificado do ACM) assume o site. O AWS WAF pode ser anexado ao API Gateway para filtrar padrões de abuso antes que a requisição chegue à Lambda, a ser ativado quando o produto sair do ambiente acadêmico controlado.
+Perímetro e rede. Não há VPC própria: todos os componentes são serviços gerenciados acessados via API Gateway, que já opera dentro da rede da AWS. O widget é entregue pelo CloudFront (só HTTPS, TLS 1.2 ou superior) e a API pelo endpoint HTTPS padrão do API Gateway. O AWS WAF pode ser anexado ao API Gateway para filtrar padrões de abuso antes que a requisição chegue à Lambda, a ser ativado quando o produto sair do ambiente acadêmico controlado.
 
 Ponto de atenção. Diferente de planos gratuitos de hospedagem com restrição de uso comercial, o Free Tier da AWS não impõe esse tipo de limitação: Lambda, DynamoDB, SQS e SNS têm faixas sempre gratuitas pensadas para produção, não apenas para testes. API Gateway, Secrets Manager e ECR cobram por uso (centavos no volume do MVP, cobertos pelos créditos da conta nova, ver seção 17). O AWS WAF tem o maior custo fixo (seção 12), por isso fica como opcional na fase de MVP.
 
@@ -200,7 +200,7 @@ Como a arquitetura é serverless, não há instâncias fixas para dimensionar ma
 | API Gateway | 10.000 requisições/segundo por conta | tráfego do widget muito acima do esperado | usage plan por cliente + aumento de cota |
 | Gemini API (IA externa) | cota de requisições por minuto do plano gratuito | fila SQS crescendo (mensagens não processadas) | fila de retry absorve picos; avaliar plano pago |
 
-Escala geográfica. Os arquivos estáticos (widget e página) saem de uma CDN, hoje a do GitHub Pages e, com a conta liberada, a **Amazon CloudFront**, então o usuário final carrega o script do ponto mais próximo, sem replicar a API em múltiplas regiões. A API fica em uma única região (us-east-2); a justificativa está na seção 17.
+Escala geográfica. Os arquivos estáticos (widget e página) saem da **Amazon CloudFront**, então o usuário final carrega o script do ponto mais próximo, sem replicar a API em múltiplas regiões. A API fica em uma única região (us-east-2); a justificativa está na seção 17.
 
 Princípio de design: nenhuma requisição do cliente final espera a resposta da IA. A ingestão é sempre imediata (grava e responde 202); a classificação roda em segundo plano. Isso protege a experiência do usuário final mesmo se a Gemini API estiver lenta, e evita que um pico de feedbacks derrube o tempo de resposta do widget.
 
@@ -347,7 +347,7 @@ Docker: as quatro funções Lambda são empacotadas em **uma imagem de contêine
 
 Fluxo de trabalho: mudanças entram por branch e pull request; o CI precisa passar antes do merge na `main`, que dispara o CD.
 
-Pipeline CD: o deploy na AWS é feito pelo **GitHub Actions** autenticado via **OIDC** (sem chave de acesso de longa duração armazenada no GitHub), assumindo uma IAM role com permissão restrita aos recursos deste projeto. Merge na branch `main` constrói e publica a imagem no ECR (tag = SHA do commit), roda `terraform apply` apontando as Lambdas para essa tag e copia o widget para o bucket S3 (o site público fica no GitHub Pages enquanto o CloudFront não é liberado).
+Pipeline CD: o deploy na AWS é feito pelo **GitHub Actions** autenticado via **OIDC** (sem chave de acesso de longa duração armazenada no GitHub), assumindo uma IAM role com permissão restrita aos recursos deste projeto. Merge na branch `main` constrói e publica a imagem no ECR (tag = SHA do commit), roda `terraform apply` apontando as Lambdas para essa tag copia o widget para o bucket S3 e invalida o cache do CloudFront.
 
 Versionamento: tags SemVer (`v1.2.0`) nas releases, changelog gerado a partir dos commits.
 
@@ -365,7 +365,7 @@ Fase 1, MVP acadêmico. Estimativa construída na AWS Pricing Calculator (regiã
 | Amazon API Gateway | \~10 mil requisições/mês | US$ 0,04 (US$ 3,50 por milhão na REST API; sem faixa gratuita permanente, coberto pelos créditos da conta nova) |
 | Amazon DynamoDB (sob demanda) | volume do MVP (leituras/escritas e poucos MB de dados) | US$ 0,00 a 0,05 |
 | Amazon Cognito | poucos gestores cadastrados | US$ 0,00 (dentro do free tier de usuários ativos mensais) |
-| Amazon S3 + CloudFront | widget e página de demonstração | US$ 0,00 (hoje no GitHub Pages; S3/CloudFront ficam centavos no volume do MVP) |
+| Amazon S3 + CloudFront | widget e página de demonstração | centavos no volume do MVP |
 | Amazon SQS + SNS | volume do MVP | US$ 0,00 (dentro de 1 milhão de mensagens grátis por mês, permanente) |
 
 Observação. A Google não publica mais uma tabela fixa de RPM/RPD para o free tier da Gemini API na documentação, o valor exato aparece apenas dentro do Google AI Studio, vinculado à conta usada. Confirmar esse número lá antes de codificar contando com uma capacidade específica.
@@ -567,7 +567,7 @@ Free Tier: o que cobre o projeto. Atenção: a conta usada no deploy foi criada 
 | SNS | 1 milhão de publicações e 1.000 e-mails por mês (permanente) | só feedbacks acima do limiar de urgência |
 | DynamoDB | 25 GB de armazenamento (permanente) | poucos MB no MVP; modo sob demanda cobra por requisição, centavos nesse volume |
 | Cognito | faixa permanente de usuários ativos por mês (Lite) | poucos gestores |
-| S3 / CloudFront | consomem créditos no plano novo | hoje não usados: o site está no GitHub Pages (grátis) |
+| S3 / CloudFront | consomem créditos no plano novo | centavos: só a página de demonstração e o widget |
 | Gemini API | cota gratuita por minuto/dia, definida por conta no Google AI Studio | limitada pela concorrência 5 da classificação |
 | Secrets Manager | sem faixa permanente (30 dias de teste por segredo) | US$ 0,80/mês, o maior custo fixo do MVP |
 | Route 53 | sem faixa gratuita | US$ 0,50/mês por zona hospedada, mais o registro anual do domínio |
@@ -618,7 +618,7 @@ Variáveis de ambiente. Nenhum valor real é versionado; `.env.example` traz só
 
 Na nuvem, o Terraform injeta as variáveis de cada função e as chaves ficam no Secrets Manager. No CI/CD, o que não é segredo fica em *Variables* do GitHub (`AWS_ROLE_ARN`, `TFSTATE_BUCKET`, `ALERT_EMAIL`, `DOMINIO`) e o acesso à AWS usa OIDC, sem chave armazenada.
 
-Ambiente no ar: backend na AWS (us-east-2) e widget no GitHub Pages. O CloudFront está desligado (`habilitar_cdn = false`) porque a conta nova da AWS ainda precisa ser verificada para criar distribuições. O código do CloudFront e do DNS já está pronto no Terraform.
+Ambiente no ar: backend na AWS (us-east-2) e widget no CloudFront. A conta nova da AWS precisou de verificação do suporte para criar distribuições; depois da liberação, bastou mudar `HABILITAR_CDN` para `true`. O DNS com domínio próprio está pronto no Terraform e desligado sem domínio.
 
 Evidências de funcionamento:
 
@@ -627,6 +627,6 @@ Evidências de funcionamento:
 | Pipeline CD (deploy) com execução verde; o CI roda em cada pull request | ![Actions](docs/evidencias/01-actions.jpg) |
 | Imagem publicada no ECR | ![ECR](docs/evidencias/03-ecr.jpg) |
 | Coleção Postman executada (17 de 17 testes passando) | ![Postman](docs/evidencias/07-postman.jpg) |
-| Widget no ar (GitHub Pages) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://santaanadev.github.io/freedbly-repo/ |
+| Widget no ar (CloudFront) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://d36a5axprf79nh.cloudfront.net/ (espelho: https://santaanadev.github.io/freedbly-repo/) |
 | Feedback classificado no DynamoDB | ![DynamoDB](docs/evidencias/04-dynamodb.jpg) |
 | Alarmes e orçamento no console | ![Alarmes](docs/evidencias/05-alarmes.jpg) ![Orçamento](docs/evidencias/06-orcamento.jpg) |

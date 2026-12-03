@@ -20,7 +20,7 @@ Anote `role_arn_para_o_github` e `bucket_tfstate`. No GitHub: **Settings → Sec
 | `AWS_ROLE_ARN` | `role_arn_para_o_github` |
 | `TFSTATE_BUCKET` | `bucket_tfstate` |
 | `ALERT_EMAIL` | e-mail que recebe alertas, alarmes e avisos de orçamento |
-| `HABILITAR_CDN` | (opcional) `false` enquanto a conta nova não for liberada para CloudFront; padrão `true` |
+| `HABILITAR_CDN` | (opcional) `false` desliga o CloudFront, útil em conta nova ainda não liberada; padrão `true` |
 | `DOMINIO` | (opcional) domínio próprio, ex.: `meudominio.click`; vazio usa os endereços padrão da AWS |
 
 ## 2. Imagem e infraestrutura
