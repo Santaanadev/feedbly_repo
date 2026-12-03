@@ -359,7 +359,8 @@
   function api(caminho, jaRenovou) {
     var antes = sessao && sessao.expira - Date.now() < 60000 ? renovar() : Promise.resolve();
     return antes.then(function () {
-      return fetch(apiUrl + caminho, { headers: { Authorization: "Bearer " + sessao.idToken } });
+      // O authorizer Cognito do API Gateway (REST) espera o ID token puro, sem o prefixo "Bearer" (README, seção 8).
+      return fetch(apiUrl + caminho, { headers: { Authorization: sessao.idToken } });
     }).then(function (r) {
       if (r.status === 401 && !jaRenovou) return renovar().then(function () { return api(caminho, true); });
       if (r.status === 401) { sair("Sua sessão expirou. Entre novamente."); throw new Error("401"); }
