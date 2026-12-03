@@ -118,7 +118,7 @@ Diagrama do ambiente implantado (linha tracejada = previsto no Terraform ou no p
 flowchart LR
   subgraph Clientes
     Usuario[Cliente final<br/>widget no site]
-    Gestor[Gestor<br/>Postman / dashboard]
+    Gestor[Gestor<br/>painel do gestor]
   end
 
   CF[S3 + CloudFront<br/>widget + demo, HTTPS] --> Usuario
@@ -268,7 +268,7 @@ Acesso aos dados. As Lambdas usam o `DynamoDBDocumentClient` do AWS SDK v3, que 
 3. O dashboard chama `GET /feedbacks` no API Gateway, enviando o token no cabeçalho `Authorization`.
 4. O **authorizer do API Gateway** valida o token com o Cognito antes de invocar a Lambda.
 5. A `DashboardQueryHandler` extrai o `empresaId` do contexto de autorização e consulta apenas a partição correspondente.
-6. O resultado é paginado e devolvido em JSON. Hoje o gestor consulta pela API (Postman ou curl); a tela do dashboard que vai mostrar a lista e os indicadores está planejada (issue #8).
+6. O resultado é paginado e devolvido em JSON. O painel do gestor (`frontend/gestor.html`) mostra os alertas, a lista com sentimento, tema e urgência, o filtro por sentimento e o detalhe de cada feedback.
 
 ### 8. Design e Documentação da API REST
 
@@ -295,9 +295,9 @@ Documentação. O **API Gateway** exporta a especificação OpenAPI da API autom
 
 ### 9. Design System (Dashboard)
 
-Esta seção define o design planejado para a tela do dashboard, que ainda não foi construída (issue #8). Hoje existe só o widget de envio.
+A primeira versão do painel do gestor está em `frontend/gestor.html` e já segue a paleta, a tipografia e o espaçamento abaixo. Os gráficos de tendência e o ranking de temas ainda estão planejados (issue #8).
 
-Stack prevista: Next.js + Tailwind CSS + shadcn/ui, com build estático publicado no mesmo bucket S3 do widget.
+Stack: HTML, CSS e JavaScript sem framework, publicado no mesmo bucket S3 do widget e servido pelo CloudFront. O login é feito direto no Cognito pelo navegador, e o ID token vai no cabeçalho `Authorization` de cada chamada. Se o painel crescer, a ideia é migrar para Next.js com Tailwind CSS.
 
 **Paleta**
 
@@ -419,7 +419,7 @@ Mesmo na fase de crescimento o custo fica perto de US$ 16 por mês, e o WAF sozi
 | 6. Repositório | branches, PRs, Issues/Kanban e commits de todos | parcial | PR #1, issues #1 a #8 e [quadro Kanban](https://github.com/users/Santaanadev/projects/5); commits de Ian e Matheus |
 | 7. Diferencial | tema + urgência + alertas, além do sentimento | feito | seções 1 e 7 |
 
-**Ainda pendente:** interface do dashboard (hoje o gestor consulta pela API/Postman), rotas de administração e LGPD, WAF ativo e domínio próprio. Estão listados em `docs/RASTREABILIDADE.md`.
+**Ainda pendente:** gráficos do painel (tendência e ranking de temas), rotas de administração e LGPD, WAF ativo e domínio próprio. Estão listados em `docs/RASTREABILIDADE.md`.
 
 ## Parte IV: Repositório, Código e Rastreabilidade (2ª entrega)
 
@@ -466,7 +466,7 @@ npm run build       # gera dist/<função>/index.js
 
 Deploy: passo a passo em `docs/DEPLOY.md`. **Teste do fluxo completo:** importar `postman/feedbly.postman_collection.json`.
 
-Rastreabilidade: `docs/RASTREABILIDADE.md` liga cada requisito do enunciado e cada diferencial ao arquivo de código, ao teste, ao recurso Terraform e à página do diagrama. A mesma matriz lista o que ainda é apenas planejado (rotas de administração, interface do dashboard, WAF).
+Rastreabilidade: `docs/RASTREABILIDADE.md` liga cada requisito do enunciado e cada diferencial ao arquivo de código, ao teste, ao recurso Terraform e à página do diagrama. A mesma matriz lista o que ainda é apenas planejado (rotas de administração, gráficos do painel, WAF).
 
 **Decisões que ajustam a 1ª entrega**
 
@@ -598,7 +598,7 @@ Para controlar custo: cota diária e limite de taxa no usage plan, orçamento co
 | Ian Santana | Infraestrutura, CI/CD e deploy na AWS |
 | Matheus Cerqueira | Arquitetura, diagramas e documentação |
 | Jefferson de Jesus | Backend, integração com a IA e testes |
-| José Artur Moreira | Frontend (widget), coleção Postman e custos (FinOps) |
+| José Artur Moreira | Frontend (widget e painel do gestor), coleção Postman e custos (FinOps) |
 
 Execução em nuvem. Passo a passo completo em `docs/DEPLOY.md` (bootstrap, imagem no ECR, Terraform, segredos, usuário de teste e domínio). **Execução local:** `npm ci && npm test` (seção 14); a imagem pode ser testada com `docker build -t feedbly-funcoes .`.
 
@@ -628,5 +628,6 @@ Evidências de funcionamento:
 | Imagem publicada no ECR | ![ECR](docs/evidencias/03-ecr.jpg) |
 | Coleção Postman executada (17 de 17 testes passando) | ![Postman](docs/evidencias/07-postman.jpg) |
 | Widget no ar (CloudFront) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://d36a5axprf79nh.cloudfront.net/ (espelho: https://santaanadev.github.io/freedbly-repo/) |
+| Painel do gestor (CloudFront) | https://d36a5axprf79nh.cloudfront.net/gestor.html (login com o usuário gestor do Cognito) |
 | Feedback classificado no DynamoDB | ![DynamoDB](docs/evidencias/04-dynamodb.jpg) |
 | Alarmes e orçamento no console | ![Alarmes](docs/evidencias/05-alarmes.jpg) ![Orçamento](docs/evidencias/06-orcamento.jpg) |

@@ -46,7 +46,7 @@ Para não haver divergência entre o documento e o código, estes itens do relat
 | Item | Situação |
 | --- | --- |
 | `GET /api/v1/alerts`, `POST /api/v1/companies`, `PATCH /api/v1/companies/{id}/settings`, `DELETE .../data` (LGPD) | rotas não criadas; hoje o limiar de urgência fica no item `EMPRESA#<id>/METADATA` (padrão 8) |
-| Interface do dashboard (Design System) | tokens e componentes definidos no PDF do Design System; só o widget foi codificado |
+| Gráficos do painel (Design System) | o painel do gestor (`frontend/gestor.html`) já tem alertas, lista, filtro e detalhe; faltam o gráfico de tendência e o ranking de temas |
 | AWS WAF | fora do MVP (custo desde a primeira requisição) |
 | Resumo e "ação sugerida" por IA | não fazem parte do Feedbly (eram do FeedbackAI) |
 | Teste de ponta a ponta automatizado no CI | coleção Postman pronta para rodar com Newman contra o ambiente implantado |
