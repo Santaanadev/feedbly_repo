@@ -295,7 +295,7 @@ Documentação. O **API Gateway** exporta a especificação OpenAPI da API autom
 
 ### 9. Design System (Dashboard)
 
-A primeira versão do painel do gestor está em `frontend/gestor.html` e já segue a paleta, a tipografia e o espaçamento abaixo. Os gráficos de tendência e o ranking de temas ainda estão planejados (issue #8).
+A primeira versão do painel do gestor está em `frontend/gestor.html` e já segue a paleta, a tipografia e o espaçamento abaixo. Os gráficos de tendência e o ranking de temas ainda estão planejados (issue #7).
 
 Stack: HTML, CSS e JavaScript sem framework, publicado no mesmo bucket S3 do widget e servido pelo CloudFront. O login é feito direto no Cognito pelo navegador, e o ID token vai no cabeçalho `Authorization` de cada chamada. Se o painel crescer, a ideia é migrar para Next.js com Tailwind CSS.
 
@@ -415,7 +415,7 @@ Mesmo na fase de crescimento o custo fica perto de US$ 16 por mês, e o WAF sozi
 | 4. DevOps | Dockerfile multi-stage e imagem no ECR | feito | seção 16 |
 | 4. DevOps | pipeline com build, lint/testes e deploy | feito | seção 11, `.github/workflows/` |
 | 5. FinOps | calculadora oficial, cotas gratuitas e orçamento com alerta | feito | seções 12 e 17 |
-| 6. Repositório | README, rotas e instruções de execução | feito | seções 8, 14 e 18 |
+| 6. Repositório | branches, PRs, Issues/Kanban e commits de todos | parcial | issues #1 a #7, [quadro Kanban](https://github.com/users/Santaanadev/projects/5) e commits dos quatro integrantes |
 | 6. Repositório | branches, PRs, Issues/Kanban e commits de todos | parcial | PR #1, issues #1 a #8 e [quadro Kanban](https://github.com/users/Santaanadev/projects/5); commits de Ian e Matheus |
 | 7. Diferencial | tema + urgência + alertas, além do sentimento | feito | seções 1 e 7 |
 
