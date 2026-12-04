@@ -1,5 +1,5 @@
 # Executar UMA vez, localmente, com credenciais de administrador:
-#   terraform init && terraform apply -var github_repo=Santaanadev/freedbly-repo
+#   terraform init && terraform apply -var github_repo=Santaanadev/feedbly_repo
 terraform {
   required_version = ">= 1.10"
   required_providers {
@@ -13,7 +13,7 @@ variable "aws_region" {
 }
 
 variable "github_repo" {
-  description = "dono/repositório, ex.: Santaanadev/freedbly-repo"
+  description = "dono/repositório, ex.: Santaanadev/feedbly_repo"
   type        = string
 }
 

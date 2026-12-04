@@ -38,8 +38,8 @@
 | Atividade | PEI - Projeto Extensionista Integrador, 2ª entrega (diagramas, repositório com código e rastreabilidade) |
 | Tema-base (professor) | Projeto 4 - Análise de Feedbacks de Usuários (Integração de APIs de IA) |
 | Produto escolhido | **Feedbly** - plataforma inteligente de feedback de usuário para SaaS |
-| Repositório GitHub | https://github.com/Santaanadev/freedbly-repo |
-| Site no ar (widget de demonstração) | https://santaanadev.github.io/freedbly-repo/ |
+| Repositório GitHub | https://github.com/Santaanadev/feedbly_repo |
+| Site no ar (widget de demonstração) | https://santaanadev.github.io/feedbly_repo/ |
 | API no ar | `https://gjyr6fyr16.execute-api.us-east-2.amazonaws.com/prod` (região us-east-2) |
 | Colaborador a adicionar | `rafaellevissa` (perfil do professor) |
 | Integrantes do grupo | Matheus Cerqueira, Jefferson de Jesus, Ian Santana e José Artur Moreira |
@@ -627,7 +627,7 @@ Evidências de funcionamento:
 | Pipeline CD (deploy) com execução verde; o CI roda em cada pull request | ![Actions](docs/evidencias/01-actions.jpg) |
 | Imagem publicada no ECR | ![ECR](docs/evidencias/03-ecr.jpg) |
 | Coleção Postman executada (17 de 17 testes passando) | ![Postman](docs/evidencias/07-postman.jpg) |
-| Widget no ar (CloudFront) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://d36a5axprf79nh.cloudfront.net/ (espelho: https://santaanadev.github.io/freedbly-repo/) |
+| Widget no ar (CloudFront) | ![Widget](docs/evidencias/02-site-widget.jpg) - https://d36a5axprf79nh.cloudfront.net/ (espelho: https://santaanadev.github.io/feedbly_repo/) |
 | Painel do gestor (CloudFront) | ![Painel do gestor](docs/evidencias/08-painel-gestor.jpg) - https://d36a5axprf79nh.cloudfront.net/gestor.html (login com o usuário gestor do Cognito) |
 | Feedback classificado no DynamoDB | ![DynamoDB](docs/evidencias/04-dynamodb.jpg) |
 | Alarmes e orçamento no console | ![Alarmes](docs/evidencias/05-alarmes.jpg) ![Orçamento](docs/evidencias/06-orcamento.jpg) |

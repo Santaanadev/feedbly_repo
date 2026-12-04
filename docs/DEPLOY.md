@@ -10,7 +10,7 @@ Cria o bucket do estado do Terraform, o repositório ECR das imagens e a role qu
 ```bash
 cd infra/bootstrap
 terraform init
-terraform apply -var github_repo=Santaanadev/freedbly-repo
+terraform apply -var github_repo=Santaanadev/feedbly_repo
 ```
 
 Anote `role_arn_para_o_github` e `bucket_tfstate`. No GitHub: **Settings → Secrets and variables → Actions → Variables**:
